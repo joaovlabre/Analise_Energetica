@@ -64,6 +64,10 @@ Usuários: engenharia elétrica/manutenção (técnico), utilidades/caldeira, pr
 - O servidor fala **Modbus TCP** com o gateway: barramento `tcp` (gateway convertendo TCP <-> RTU) ou `rtu_over_tcp` (gateway transparente). Um barramento por gateway; o `endereco_modbus` de cada medidor é o ID dele na rede RS-485 (Unit ID).
 - **Gateway escolhido: PUSR USR-DR302** (trilho DIN, 1× RS-485, 1× Ethernet, 5–36 VCC, até 8 clientes TCP). Usar o modo **"Modbus RTU to Modbus TCP"** (barramento `tcp`), servidor TCP na porta 502, IP fixo (desligar DHCP). Não usar o modo transparente: com mais de um cliente conectado ele repassa a resposta RTU a todos, e o RTU não tem número de transação.
 - Baud, paridade e bits do lado serial são configurados **no gateway** e iguais em todos os medidores da rede.
+- **Configuração do DR302 validada em bancada (2026-11-26, firmware V5014)**, pela página web do gateway (padrão de fábrica 192.168.0.7):
+  - *Serial Port*: baud, bits, paridade e stop bits iguais aos dos medidores; **Work Mode = TCP Server**; **Local Port Number = 502**; **Similar RFC2217 desmarcado**.
+  - *Expand Function*: **Modbus TCP marcado** (é a conversão RTU <-> TCP) e **Modbus Abnormal Response marcado** (devolve exceção 0B quando o medidor não responde, em vez de silêncio); Poll desmarcado; Heartbeat/Register Packet = None.
+  - *Local IP Config*: IP estático da rede da planta. Salvar e reiniciar pela aba *Reboot*.
 - O coletor mantém **uma conexão TCP por gateway** e faz um pedido por vez (a rede RS-485 é half-duplex). Ferramentas como `validar_campo` abrem outra conexão (o DR302 aceita até 8).
 - Exceções **0A/0B** (gateway sem caminho / medidor não respondeu) e **05/06** (ocupado) contam como **falha de comunicação** do medidor, nunca como ponto inválido. Gateway inteiro fora = todos os medidores dele sem comunicação.
 - O conversor USB-RS485 (barramento `serial`) fica só como alternativa de bancada.
@@ -225,7 +229,7 @@ python -m ferramentas.simular_producao --config config/dispositivos.simulador.ya
 
 ## 12. Roadmap
 
-1. Coletor lendo MMW02 e EM3261 e gravando no banco (protótipo); validação dos mapas em campo
+1. Coletor lendo MMW02 e EM3261 e gravando no banco (protótipo); validação dos mapas em campo. **Feito:** EM3261 em bancada pelo USB-RS485 e pelo gateway DR302 (Modbus TCP). **Próximo:** multimedidor instalado na fábrica de ruminantes, DR302 ligado ao switch central do escritório
 2. Tela de tempo real e tendências
 3. Hierarquia, medidores virtuais e energia por intervalo de 15 min
 4. Tarifas, custos e rateio elétrico
