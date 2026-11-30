@@ -56,6 +56,12 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
     app.state.engine = engine
     hierarquia = carregar_hierarquia(cfg)
     diagramas = {d.slug: d for d in carregar_diagramas(cfg)}
+    # dispositivos que aparecem como filtro num diagrama abrem a tela própria do filtro
+    filtros = {
+        t.filtro.dispositivo: dict(transformador=t.nome, potencia_kva=t.potencia_kva,
+                                   medidor_tc=t.medidor.dispositivo if t.filtro.tc_do_medidor and t.medidor else None)
+        for d in diagramas.values() for t in d.transformadores if t.filtro
+    }
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     templates = Jinja2Templates(directory=WEB / "templates")
 
@@ -77,7 +83,7 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                 id=l["id"], nome=l["nome"], modelo=l["modelo"], origem=l["origem"], barramento=l["barramento"],
                 endereco_modbus=l["endereco_modbus"], local=l["local"], ativo=l["ativo"], online=l["online"],
                 ultima_ok=_iso(l["ts_ultima_ok_utc"]), pedidos_ok=l["pedidos_ok"], pedidos_falha=l["pedidos_falha"],
-                ultimo_erro=l["ultimo_erro"],
+                ultimo_erro=l["ultimo_erro"], tela="filtro" if l["nome"] in filtros else "medidor",
             )
             for l in linhas
         ]
@@ -111,6 +117,12 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                 if u:
                     demanda[g] = dict(inicio=_iso(u.ts_inicio_utc), valor=u.consumo * 60 / u.intervalo_min,
                                       unidade={"kWh": "kW", "kvarh": "kvar"}.get(u.unidade, u.unidade + "/h"), qualidade=u.qualidade)
+            filtro = filtros.get(d["nome"])
+            if filtro:
+                filtro = dict(filtro)
+                nome_med = filtro.pop("medidor_tc")
+                id_med = con.execute(select(D.c.id).where(D.c.nome == nome_med)).scalar() if nome_med else None
+                filtro["tc_compartilhado"] = dict(dispositivo_id=id_med, nome=nome_med) if nome_med else None
         cfg_disp = next((x for x in cfg.dispositivos if x.nome == d["nome"]), None)
         bar = cfg.barramento(cfg_disp.barramento) if cfg_disp else None
         return dict(
@@ -123,6 +135,7 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             estado=dict(online=s["online"], ultima_ok=_iso(s["ts_ultima_ok_utc"]), atualizado=_iso(s["ts_atualizacao_utc"]),
                         pedidos_ok=s["pedidos_ok"], pedidos_falha=s["pedidos_falha"], ultimo_erro=s["ultimo_erro"]) if s else None,
             demanda_calculada=demanda,
+            tela="filtro" if filtro else "medidor", filtro=filtro,
             hora_servidor=_iso(agora_utc()),
         )
 
@@ -215,8 +228,9 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             ids = dict(con.execute(select(E.dispositivo.c.nome, E.dispositivo.c.id)).all())
         dados = d.model_dump()
         for t in dados["transformadores"]:
-            if t["medidor"]:
-                t["medidor"]["dispositivo_id"] = ids.get(t["medidor"]["dispositivo"])
+            for papel in ("medidor", "filtro"):
+                if t[papel]:
+                    t[papel]["dispositivo_id"] = ids.get(t[papel]["dispositivo"])
         return dados
 
     @app.post("/api/ao_vivo")

@@ -16,7 +16,11 @@ const SGE = {
       caracteristica: "característica", tp: "TP", tc: "TC", primario: "primário", secundario: "secundário", numero: "Número", serie: "de série",
       falhas: "Falhas", alimentacao: "de alimentação", tempo: "Tempo", operacao: "de operação", horas: "Horas", carga: "carga",
       permanente: "permanente", frequencia: "Frequência", timestamp: "Relógio", medidor: "do medidor", exp: "exp.", imp: "imp.",
-      indutiva: "indutiva", capacitiva: "capacitiva", q1: "Q1", q2: "Q2", "4q": "(4Q)", "64": "(64 bits)" };
+      indutiva: "indutiva", capacitiva: "capacitiva", q1: "Q1", q2: "Q2", "4q": "(4Q)", "64": "(64 bits)",
+      compensacao: "de compensação", indutor: "do indutor", cos: "cos", phi: "φ", barramento: "Barramento", cc: "CC",
+      positivo: "positivo", negativo: "negativo", temperatura: "Temperatura", alarme: "Alarme", status: "Status",
+      acima: "acima de", abaixo: "abaixo de", "50": "50%", alvo: "alvo", relacao: "Relação", modo: "Modo", versao: "versão",
+      protocolo: "Protocolo", software: "Software", endereco: "Endereço", dsp: "DSP", ihm: "IHM", em: "em" };
     const FASES = { a: "A", b: "B", c: "C", n: "N", ab: "AB", bc: "BC", ca: "CA", an: "AN", bn: "BN", cn: "CN" };
     return g.split("_").map((p, i) => {
       if (FASES[p]) return FASES[p];

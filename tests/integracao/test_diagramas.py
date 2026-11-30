@@ -44,6 +44,8 @@ def test_unifilar_geral(cliente):
     assert [t["potencia_kva"] for t in d["transformadores"]] == [75, 112.5, 500, 1000, 1000]  # tabela da planta
     assert tr["TR-03"]["medidor"]["dispositivo_id"] == ids["SIM_SCH_EM3261"] and tr["TR-03"]["impedancia_pct"] == 4.65
     assert tr["TR-04"]["medidor"]["dispositivo_id"] == ids["SIM_WEG_MMW02"] and tr["TR-04"]["impedancia_pct"] == 5.44
+    assert tr["TR-03"]["filtro"]["dispositivo_id"] == ids["SIM_SCH_APF"] and tr["TR-03"]["filtro"]["icone"] == "schneider_apf"
+    assert tr["TR-04"]["filtro"] is None
     assert tr["TR-05"]["medidor"] is None and tr["TR-05"]["ligacao"] == "Dyn1"
     assert c.get("/api/diagramas/nao-existe").status_code == 404
     for pagina in ("/diagramas", "/diagramas/unifilar-geral"):
@@ -69,6 +71,9 @@ def test_diagrama_com_medidor_desconhecido_e_recusado(cliente, tmp_path):
     cfg.diagramas = [str(arq)]
     with pytest.raises(ValueError):
         carregar_diagramas(cfg)
+    arq.write_text("slug: x\nnome: X\nbarra: {nome: B}\ntransformadores:\n  - nome: T\n    filtro: {dispositivo: NAO_EXISTE}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="filtro"):
+        carregar_diagramas(cfg)
 
 
 def test_detalhe_do_medidor(cliente):
@@ -78,3 +83,27 @@ def test_detalhe_do_medidor(cliente):
     assert d["barramento"]["tipo"] == "tcp" and d["estado"]["online"] is True
     assert "tensao_" in d["faixas"] and d["demanda_calculada"] == {}
     assert c.get("/api/dispositivos/999/detalhe").status_code == 404
+
+
+def test_filtro_com_tc_do_medidor(cliente):
+    c, ids, _ = cliente
+    d = c.get("/api/diagramas/unifilar-geral").json()
+    tr3 = next(t for t in d["transformadores"] if t["nome"] == "TR-03")
+    assert tr3["filtro"]["tc_do_medidor"] is True
+    det = c.get(f"/api/dispositivos/{ids['SIM_SCH_APF']}/detalhe").json()
+    assert det["tela"] == "filtro" and det["filtro"]["transformador"] == "TR-03" and det["filtro"]["potencia_kva"] == 500
+    assert det["filtro"]["tc_compartilhado"] == {"dispositivo_id": ids["SIM_SCH_EM3261"], "nome": "SIM_SCH_EM3261"}
+    med = c.get(f"/api/dispositivos/{ids['SIM_SCH_EM3261']}/detalhe").json()
+    assert med["tela"] == "medidor" and med["filtro"] is None
+    telas = {x["nome"]: x["tela"] for x in c.get("/api/dispositivos").json()}
+    assert telas == {"SIM_SCH_APF": "filtro", "SIM_SCH_EM3261": "medidor", "SIM_WEG_MMW02": "medidor"}
+
+
+def test_tc_do_medidor_sem_medidor_e_recusado(cliente, tmp_path):
+    _, _, cfg = cliente
+    arq = tmp_path / "d.yaml"
+    arq.write_text("slug: x\nnome: X\nbarra: {nome: B}\ntransformadores:\n  - nome: T\n"
+                   "    filtro: {dispositivo: SIM_SCH_APF, tc_do_medidor: true}\n", encoding="utf-8")
+    cfg.diagramas = [str(arq)]
+    with pytest.raises(ValueError, match="tc_do_medidor"):
+        carregar_diagramas(cfg)

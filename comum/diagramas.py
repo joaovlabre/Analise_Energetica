@@ -16,9 +16,14 @@ from comum.config import Config
 
 class MedidorDiagrama(BaseModel):
     dispositivo: str  # nome do dispositivo em dispositivos.yaml
-    icone: Literal["schneider_em3261", "weg_mmw02", "generico"] = "generico"
+    icone: Literal["schneider_em3261", "weg_mmw02", "schneider_apf", "generico"] = "generico"
     grandeza: str = "potencia_ativa_total"
     unidade_exibicao: str | None = None  # ex.: W (converte de kW só na tela); o valor fica sempre ao lado do ícone
+
+
+class FiltroDiagrama(MedidorDiagrama):
+    # true = o filtro usa o mesmo TC do medidor do trafo (secundário em série nos dois aparelhos)
+    tc_do_medidor: bool = False
 
 
 class Transformador(BaseModel):
@@ -31,6 +36,8 @@ class Transformador(BaseModel):
     ligacao: str | None = None  # grupo de ligação (ex.: Dyn1)
     corrente_nominal_primaria_a: float | None = None
     medidor: MedidorDiagrama | None = None
+    # filtro ativo de harmônicos (ou outro equipamento em derivação) ligado no secundário
+    filtro: FiltroDiagrama | None = None
 
 
 class Barra(BaseModel):
@@ -54,8 +61,11 @@ def carregar_diagramas(cfg: Config) -> list[Diagrama]:
         with Path(caminho).open(encoding="utf-8") as f:
             d = Diagrama.model_validate(yaml.safe_load(f))
         for t in d.transformadores:
-            if t.medidor and t.medidor.dispositivo not in nomes:
-                raise ValueError(f"diagrama '{d.slug}': {t.nome} usa o medidor '{t.medidor.dispositivo}', que não está em dispositivos")
+            for papel, eq in (("medidor", t.medidor), ("filtro", t.filtro)):
+                if eq and eq.dispositivo not in nomes:
+                    raise ValueError(f"diagrama '{d.slug}': {t.nome} usa o {papel} '{eq.dispositivo}', que não está em dispositivos")
+            if t.filtro and t.filtro.tc_do_medidor and not t.medidor:
+                raise ValueError(f"diagrama '{d.slug}': {t.nome} tem filtro com tc_do_medidor, mas não tem medidor")
         if any(x.slug == d.slug for x in saida):
             raise ValueError(f"diagrama '{d.slug}' duplicado")
         saida.append(d)

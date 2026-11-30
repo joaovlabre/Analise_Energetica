@@ -8,6 +8,7 @@ from coletor.mapa import ErroMapa, carregar_mapa
 RAIZ = Path(__file__).resolve().parents[2]
 MAPA_WEG = RAIZ / "config" / "mapas" / "weg_mmw02.csv"
 MAPA_SCH = RAIZ / "config" / "mapas" / "schneider_gologic_em3261.csv"
+MAPA_APF = RAIZ / "config" / "mapas" / "schneider_easylogic_apf.csv"
 
 CABECALHO = "grandeza,descricao,funcao,endereco,base,tipo,word_order,escala,unidade,grupo,verificado,obs\n"
 
@@ -16,6 +17,21 @@ def test_mapas_reais_carregam():
     weg = carregar_mapa(MAPA_WEG)
     sch = carregar_mapa(MAPA_SCH)
     assert len(weg) > 50 and len(sch) > 40
+
+
+def test_mapa_filtro_apf():
+    """Endereços conferidos com o 'APF MODBUS2 Communication protocols 20230302' (base 0, hex)."""
+    apf = {p.grandeza: p for p in carregar_mapa(MAPA_APF)}
+    assert apf["corrente_carga_a"].endereco == 0x0000 and apf["corrente_carga_a"].tipo == "FLOAT32"
+    assert apf["corrente_a"].endereco == 0x0028 and apf["thd_corrente_a"].endereco == 0x002E
+    assert apf["tensao_an"].endereco == 0x0076 and apf["thd_tensao_c"].endereco == 0x0086
+    assert apf["barramento_cc_negativo"].endereco == 0x009C
+    assert apf["status_em_operacao"].funcao == 2 and apf["status_em_operacao"].endereco == 0x0001
+    assert apf["alarme_fonte_alimentacao"].endereco == 0x004D and apf["alarme_fonte_alimentacao"].tipo == "BIT"
+    assert all(p.funcao in (2, 3) for p in apf.values())  # o coletor só lê o filtro
+    assert not any(p.verificado for p in apf.values())
+    # o protocolo limita a 50 valores analógicos por quadro (100 registradores)
+    assert all(b.quantidade <= 100 for b in montar_blocos(list(apf.values())))
 
 
 def test_base1_convertida_para_protocolo():

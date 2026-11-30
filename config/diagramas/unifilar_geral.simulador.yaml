@@ -39,6 +39,11 @@ transformadores:
       icone: schneider_em3261
       grandeza: potencia_ativa_total
       unidade_exibicao: W
+    filtro:                      # filtro ativo de harmônicos em derivação no secundário
+      dispositivo: SIM_SCH_APF
+      icone: schneider_apf
+      grandeza: thd_corrente_a   # THDi da rede (lado da fonte), fase A
+      tc_do_medidor: true        # o filtro usa o mesmo TC do EM3261 (TC a montante da derivação do filtro)
   - nome: TR-04
     potencia_kva: 1000
     tensao_primaria_kv: 13.8

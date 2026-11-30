@@ -195,3 +195,18 @@ dialog.pme.offline .pme-caixa text, dialog.pme.offline .pme-form b, dialog.pme.o
 dialog.pme { margin-top: 3vh; }
 .pme-corpo { min-height: min(600px, calc(94vh - 120px)); }
 .pme-grade.tres { grid-template-columns: 1fr 1fr 1fr; }
+
+/* tela do filtro ativo (filtro.js) */
+.pme-svg .pme-tc { fill: #fff; stroke: #000; stroke-width: 2.4; }
+.pme-svg .pme-no { fill: #000; }
+.pme-svg .pme-filtro { fill: #fff; stroke: #9a9a9a; stroke-width: 1.5; }
+.pme-svg .pme-filtro.operando { fill: #e8f6ee; stroke: var(--marca-clara); stroke-width: 2.5; }
+.pme-svg .pme-filtro.alarme { fill: #fdecea; stroke: #d32f2f; stroke-width: 2.5; }
+.pme-grade.dois { grid-template-columns: 1fr 1fr; }
+.pme-grade.dois .pme-largo { grid-column: 1 / -1; }
+.fil-barras { display: grid; gap: 8px; margin-top: 14px; }
+.fil-barra { display: grid; grid-template-columns: 18px 1fr 54px; align-items: center; gap: 8px; }
+.fil-barra b { font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+.fil-trilho { height: 14px; background: #fff; border: 1px solid #9a9a9a; }
+.fil-nivel { height: 100%; width: 0; background: var(--marca-clara); transition: width .4s; }
+.fil-nivel.alto { background: #d39b00; }

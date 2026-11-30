@@ -75,3 +75,11 @@ def test_pf_4q(bruto, esperado):
 
 def test_pf_4q_via_registros():
     assert decodificar(regs_float32(1.1), "FLOAT32_4Q_PF") == pytest.approx(0.9, abs=1e-6)
+
+
+def test_bit_de_status():
+    """Funções 01/02 (ex.: alarmes do filtro APF): o transporte entrega 0/1 por ponto."""
+    assert decodificar([1], "BIT") == 1
+    assert decodificar([0], "BIT") == 0
+    with pytest.raises(ErroDecodificacao):
+        decodificar([1, 0], "BIT")

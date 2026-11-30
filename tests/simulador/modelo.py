@@ -66,6 +66,9 @@ class EstadoEletrico:
         vff = self.tensao_fn * math.sqrt(3)
         i = s * 1000 / (math.sqrt(3) * vff)
         g = grandeza
+        v = self._valor_filtro(g, i)
+        if v is not None:
+            return v
         if g in ("tensao_an", "tensao_bn", "tensao_cn", "tensao_fn_media"):
             return self.tensao_fn * self._r()
         if g in ("tensao_ab", "tensao_bc", "tensao_ca", "tensao_ff_media"):
@@ -80,11 +83,13 @@ class EstadoEletrico:
             return q if g.endswith("total") else q / 3 * self._r()
         if g.startswith("potencia_aparente"):
             return s if g.endswith("total") else s / 3 * self._r()
+        if g.startswith("cos_phi"):
+            return min(1.0, self.fp + 0.03)
         if g.startswith("fp_caracteristica"):
             return 1.0  # indutivo
         if g.startswith("fp_"):
             return self.fp
-        if g == "frequencia":
+        if g == "frequencia" or g in ("frequencia_a", "frequencia_b", "frequencia_c"):
             return 60.0 + random.uniform(-0.02, 0.02)
         if g.startswith("demanda_ativa"):
             return self.pico_kw if g.endswith("pico") else p
@@ -127,13 +132,58 @@ class EstadoEletrico:
         return None
 
 
+    def _valor_filtro(self, g: str, i: float) -> float | None:
+        """Grandezas próprias do filtro ativo (EasyLogic APF): lado da carga, compensação e diagnóstico.
+
+        Lado da rede usa os nomes comuns (corrente_a, thd_corrente_a...): a carga tem mais harmônicos
+        que a rede, porque o filtro injeta a corrente de compensação.
+        """
+        if g.startswith("corrente_carga"):
+            return (0.03 if g.endswith("_n") else 1.0) * i * 1.04 * self._r()
+        if g.startswith("thd_corrente_carga"):
+            return 28.0 * self._r()
+        if g.startswith("corrente_compensacao") or g.startswith("corrente_indutor"):
+            return 0.28 * i * self._r()
+        if g.startswith("carregamento_compensacao"):
+            return 45.0 * self._r()
+        if g.startswith("fp_carga"):
+            return self.fp - 0.04
+        if g.startswith("temperatura"):
+            return 38.0 * self._r()
+        if g == "barramento_cc_positivo":
+            return 380.0 * self._r()
+        if g == "barramento_cc_negativo":
+            return -380.0 * self._r()
+        if g.startswith("tempo_carga"):
+            return float(int(time.monotonic() - self.t0) + 1_800_000)
+        if g == "status_em_operacao":
+            return 1.0
+        if g == "relacao_tc":
+            return 40.0  # mesmo TC do medidor simulado: 200/5
+        if g in ("relacao_trafo_externo", "modo_operacao"):
+            return 1.0
+        if g == "taxa_compensacao_harmonica":
+            return 100.0
+        if g == "fp_alvo":
+            return 1.0
+        if g.startswith(("protocolo_versao", "software_versao")):
+            return 100.0
+        if g == "endereco_dsp" or g == "endereco_ihm":
+            return 3.0
+        if g.startswith("status_") or g.startswith("alarme_"):
+            return 0.0
+        return None
+
+
 def gerar_registros(pontos: list[Ponto], estado: EstadoEletrico) -> dict[int, dict[int, int]]:
     """Gera {funcao: {endereco_protocolo: registrador}} para todos os pontos do mapa."""
     tabela: dict[int, dict[int, int]] = {}
     for p in pontos:
         destino = tabela.setdefault(p.funcao, {})
         valor = estado.valor(p.grandeza) if p.utilizavel else None
-        if valor is None or p.tipo == "BIT":
+        if p.tipo == "BIT":
+            regs = [1 if valor else 0]
+        elif valor is None:
             regs = [0] * p.n_registros
         else:
             bruto = valor / p.escala if p.escala else valor

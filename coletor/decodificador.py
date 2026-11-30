@@ -79,7 +79,14 @@ def decodificar_pf_4q(valor: float) -> float:
 
 
 def decodificar(registros: list[int], tipo: str, word_order: str = "ABCD") -> float | int:
-    """Converte registradores brutos para o valor na unidade do medidor (sem aplicar escala)."""
+    """Converte registradores brutos para o valor na unidade do medidor (sem aplicar escala).
+
+    BIT (funções 01/02): o transporte já entrega 0 ou 1 por ponto.
+    """
+    if tipo == "BIT":
+        if len(registros) != 1:
+            raise ErroDecodificacao(f"BIT precisa de 1 valor, recebeu {len(registros)}")
+        return 1 if registros[0] else 0
     if tipo not in FORMATO_STRUCT:
         raise ErroDecodificacao(f"tipo não suportado: {tipo}")
     n = TAMANHO[tipo]

@@ -162,7 +162,8 @@ const MED = (() => {
   const CONSTRUTORES = { va: abaVA, qe: abaQE, ed: abaED, li: abaLI, cd: abaCD };
 
   // ------------------------------------------------------------ preenchimento
-  function preencher(corpo, porNome, det) {
+  // caixas/células com data-g recebem o valor atual da grandeza (tabelas: unidade no cabeçalho)
+  function preencherCampos(corpo, porNome) {
     corpo.querySelectorAll("[data-g]").forEach(el => {
       const v = porNome[el.dataset.g];
       const casas = el.dataset.casas !== undefined ? +el.dataset.casas : undefined;
@@ -173,6 +174,25 @@ const MED = (() => {
       el.classList.toggle("nd", f.classe === "nd");
       if (v) el.setAttribute("title", `${SGE.rotulo(el.dataset.g)} · qualidade: ${v.qualidade} · ${SGE.dataHora(v.ts)}`);
     });
+  }
+
+  function formulario(corpo, id, pares) {
+    const e = corpo.querySelector("#" + id);
+    if (e) e.innerHTML = pares.map(([k, v]) => `<span>${k}</span><b class="${v === null || v === undefined || v === "" ? "nd" : ""}">${v ?? "—"}</b>`).join("");
+  }
+
+  function paresComunicacao(det) {
+    const b = det.barramento || {};
+    const ender = b.tipo === "serial" ? `${b.porta} · ${b.baudrate} 8${b.paridade}1` : (b.host ? `${b.host}:${b.porta_tcp}` : null);
+    const e = det.estado || {};
+    return [["Protocolo", det.origem], ["Barramento", b.nome ? `${b.nome} (${b.tipo})` : null], ["Endereço do gateway", ender], ["ID Modbus", det.endereco_modbus],
+      ["Timeout / retentativas", b.nome ? `${SGE.num(b.timeout_s, 1)} s / ${b.retentativas}` : null],
+      ["Situação", e.online === true ? "Online" : e.online === false ? "Sem comunicação" : null], ["Última leitura ok", e.ultima_ok ? SGE.dataHora(e.ultima_ok) : null],
+      ["Pedidos ok / falhas", e.pedidos_ok !== undefined ? `${SGE.num(e.pedidos_ok, 0)} / ${SGE.num(e.pedidos_falha, 0)}` : null], ["Último erro", e.ultimo_erro]];
+  }
+
+  function preencher(corpo, porNome, det) {
+    preencherCampos(corpo, porNome);
     // FP por fase numa caixa só
     const fpf = corpo.querySelector('[data-g="fp_a"]');
     if (fpf) {
@@ -219,17 +239,11 @@ const MED = (() => {
     }
 
     // configuração / diagnóstico
-    const form = (id, pares) => { const e = corpo.querySelector("#" + id); if (e) e.innerHTML = pares.map(([k, v]) => `<span>${k}</span><b class="${v === null || v === undefined || v === "" ? "nd" : ""}">${v ?? "—"}</b>`).join(""); };
+    const form = (id, pares) => formulario(corpo, id, pares);
     const vv = g => porNome[g] ? SGE.num(porNome[g].valor, CASAS[porNome[g].unidade] ?? 0) + (porNome[g].unidade ? " " + porNome[g].unidade : "") : null;
     form("cd-medidor", [["Nome", det.nome], ["Modelo", det.modelo], ["Local", det.local], ["Nº de série", porNome.numero_serie ? String(porNome.numero_serie.valor) : null],
       ["Mapa de registradores", det.mapa], ["Grupos lidos", det.grupos.join(", ")], ["Ativo", det.ativo ? "sim" : "não"]]);
-    const b = det.barramento || {};
-    const ender = b.tipo === "serial" ? `${b.porta} · ${b.baudrate} 8${b.paridade}1` : (b.host ? `${b.host}:${b.porta_tcp}` : null);
-    const e = det.estado || {};
-    form("cd-com", [["Protocolo", det.origem], ["Barramento", b.nome ? `${b.nome} (${b.tipo})` : null], ["Endereço do gateway", ender], ["ID Modbus", det.endereco_modbus],
-      ["Timeout / retentativas", b.nome ? `${SGE.num(b.timeout_s, 1)} s / ${b.retentativas}` : null],
-      ["Situação", e.online === true ? "Online" : e.online === false ? "Sem comunicação" : null], ["Última leitura ok", e.ultima_ok ? SGE.dataHora(e.ultima_ok) : null],
-      ["Pedidos ok / falhas", e.pedidos_ok !== undefined ? `${SGE.num(e.pedidos_ok, 0)} / ${SGE.num(e.pedidos_falha, 0)}` : null], ["Último erro", e.ultimo_erro]]);
+    form("cd-com", paresComunicacao(det));
     form("cd-relogio", [["TP primário / secundário", porNome.tp_primario ? `${vv("tp_primario")} / ${vv("tp_secundario")}` : null],
       ["TC primário / secundário", porNome.tc_primario ? `${vv("tc_primario")} / ${vv("tc_secundario")}` : null],
       ["Falhas de alimentação", porNome.falhas_alimentacao ? SGE.num(porNome.falhas_alimentacao.valor, 0) : null],
@@ -285,5 +299,5 @@ const MED = (() => {
     timer = setInterval(() => dlg.open && atualizar(dlg), 2000);
   }
 
-  return { abrir };
+  return { abrir, util: { s, caixa, rotulo, linha, seta, setaH, fmt, preencherCampos, formulario, paresComunicacao, CASAS } };
 })();

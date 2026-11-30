@@ -24,6 +24,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 PADRAO = [
     f"1:{RAIZ / 'config/mapas/weg_mmw02.csv'}",
     f"2:{RAIZ / 'config/mapas/schneider_gologic_em3261.csv'}",
+    f"3:{RAIZ / 'config/mapas/schneider_easylogic_apf.csv'}",
 ]
 
 

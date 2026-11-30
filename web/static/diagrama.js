@@ -52,6 +52,26 @@ const ICONES = {
     g.appendChild(texto(78, 79, "CLEAR", { "font-size": 3.6, "text-anchor": "middle", fill: "#fff" }));
     return { largura: 104, altura: 104 };
   },
+  // Schneider EasyLogic APF (módulo de parede): gabinete alto claro, IHM touch de 4,3" no topo,
+  // LEDs de estado verde (operação) e vermelho (falha) como no manual, e grade de ventilação.
+  schneider_apf(g) {
+    g.appendChild(el("rect", { x: 0, y: 0, width: 84, height: 116, rx: 4, fill: "#f1f3f4", stroke: "#9aa3a8", "stroke-width": 1.5 }));
+    g.appendChild(el("rect", { x: 0, y: 0, width: 84, height: 9, rx: 4, fill: "#3a4045" }));
+    g.appendChild(el("rect", { x: 0, y: 5, width: 84, height: 4, fill: "#3a4045" }));
+    g.appendChild(texto(8, 21, "APF", { "font-size": 7, fill: "#5f676d", "font-weight": 600 }));
+    // IHM touch 4,3" com mini-gráfico de barras (harmônicos)
+    g.appendChild(el("rect", { x: 14, y: 26, width: 56, height: 34, rx: 2, fill: "#2a2f33", stroke: "#1b1f22" }));
+    g.appendChild(el("rect", { x: 17, y: 29, width: 50, height: 28, rx: 1, fill: "#e8f3ec" }));
+    [[21, 14], [27, 9], [33, 6], [39, 4], [45, 3], [51, 2.5], [57, 2]].forEach(([x, h]) =>
+      g.appendChild(el("rect", { x, y: 54 - h, width: 4, height: h, fill: "#00A651" })));
+    g.appendChild(el("line", { x1: 19, y1: 54.5, x2: 65, y2: 54.5, stroke: "#5f676d", "stroke-width": 0.6 }));
+    // LEDs de estado
+    g.appendChild(el("circle", { cx: 34, cy: 69, r: 2.6, fill: "#3dbb5c", class: "led" }));
+    g.appendChild(el("circle", { cx: 50, cy: 69, r: 2.6, fill: "#c7cdd1" }));
+    // grade de ventilação
+    for (let i = 0; i < 6; i++) g.appendChild(el("rect", { x: 14, y: 80 + i * 5.5, width: 56, height: 2.2, rx: 1, fill: "#b9c1c6" }));
+    return { largura: 84, altura: 116 };
+  },
   generico(g) {
     g.appendChild(el("rect", { x: 0, y: 0, width: 90, height: 90, rx: 6, fill: "#eceff1", stroke: "#90a4ae" }));
     g.appendChild(el("rect", { x: 10, y: 14, width: 70, height: 30, rx: 2, fill: "#cfd8dc" }));
@@ -63,15 +83,21 @@ const ICONES = {
 // ---------------------------------------------------------------- desenho do unifilar
 function desenharUnifilar(svg, d) {
   const n = d.transformadores.length;
-  const passo = 260, x0 = 210, yBarra = 120;
-  const largura = x0 + passo * Math.max(n - 1, 0) + 230;
-  const altura = 500;
+  const passo = 260, x0 = 210, yBarra = 120, extraFiltro = 330, xFiltro = 250;
+  // trafo com filtro ativo ganha uma coluna a mais à direita (derivação no secundário)
+  const xs = [];
+  let xAtual = x0;
+  d.transformadores.forEach(t => { xs.push(xAtual); xAtual += passo + (t.filtro ? extraFiltro : 0); });
+  const ultimo = d.transformadores[n - 1];
+  const xUltimo = n ? xs[n - 1] : x0;
+  const largura = xUltimo + 230 + (ultimo && ultimo.filtro ? extraFiltro : 0);
+  const altura = 520;
   svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
   svg.innerHTML = "";
   const medidores = [];
 
   // entrada e barra
-  const xIni = 70, xFim = x0 + passo * (n - 1) + 90;
+  const xIni = 70, xFim = xUltimo + 90;
   if (d.entrada) {
     svg.appendChild(el("line", { x1: xIni + 30, y1: 30, x2: xIni + 30, y2: yBarra, class: "linha-mt" }));
     svg.appendChild(el("path", { d: `M ${xIni + 24} 44 L ${xIni + 30} 56 L ${xIni + 36} 44`, class: "linha-mt", fill: "none" }));
@@ -81,7 +107,7 @@ function desenharUnifilar(svg, d) {
   svg.appendChild(texto(d.entrada ? xIni + 44 : xIni, yBarra - 14, d.barra.nome, { class: "rotulo forte" }));
 
   d.transformadores.forEach((t, i) => {
-    const cx = x0 + passo * i;
+    const cx = xs[i];
     const g = el("g", { class: "trafo" });
     // ligação à barra (com ponto de conexão)
     g.appendChild(el("circle", { cx, cy: yBarra, r: 4, class: "no" }));
@@ -107,37 +133,59 @@ function desenharUnifilar(svg, d) {
     if (sec) g.appendChild(texto(cx + 10, 318, sec, { class: "rotulo pequeno" }));
 
     if (t.medidor) {
-      const m = t.medidor;
       // TC no secundário e ligação tracejada até o medidor
       g.appendChild(el("circle", { cx, cy: 292, r: 7, class: "tc" }));
       g.appendChild(el("line", { x1: cx - 7, y1: 292, x2: cx - 30, y2: 292, class: "ligacao-medicao" }));
       g.appendChild(el("line", { x1: cx - 30, y1: 292, x2: cx - 30, y2: 360, class: "ligacao-medicao" }));
-      const gm = el("g", { class: "medidor sem-dados" });
-      const corpo = el("g");
-      const tam = (ICONES[m.icone] || ICONES.generico)(corpo);
-      const xm = cx - 30 - tam.largura / 2, ym = 360;
-      gm.setAttribute("transform", `translate(${xm} ${ym})`);
-      gm.appendChild(el("rect", { x: -5, y: -5, width: tam.largura + 10, height: tam.altura + 10, rx: 10, class: "moldura" }));
-      gm.appendChild(corpo);
-      gm.appendChild(texto(tam.largura / 2, tam.altura + 20, m.dispositivo, { class: "rotulo pequeno", "text-anchor": "middle" }));
-      gm.appendChild(el("text", { x: tam.largura / 2, y: tam.altura + 34, class: "estado", "text-anchor": "middle" }, [""]));
-      const dica = el("title", {}, [m.dispositivo]);
-      gm.appendChild(dica);
-      const lateral = el("g", { transform: `translate(${tam.largura + 12} ${tam.altura / 2 - 26})` });
-      lateral.appendChild(el("rect", { x: 0, y: 0, width: 126, height: 52, rx: 6, class: "caixa-valor" }));
-      lateral.appendChild(texto(10, 16, SGE.rotulo(m.grandeza), { class: "rotulo pequeno" }));
-      lateral.appendChild(el("text", { x: 10, y: 40, class: "valor-lateral" }, ["—"]));
-      gm.appendChild(lateral);
-      gm.setAttribute("tabindex", "0");
-      gm.setAttribute("role", "button");
-      gm.addEventListener("click", () => abrirDetalhe(m));
-      gm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirDetalhe(m); } });
-      g.appendChild(gm);
-      medidores.push({ m, gm, lateral, dica });
+      medidores.push(equipamento(g, t.medidor, cx - 30, 360));
+    }
+    if (t.filtro) {
+      // filtro ativo em derivação no secundário (abaixo do TC), numa coluna à direita
+      const xf = cx + xFiltro;
+      g.appendChild(el("circle", { cx, cy: 308, r: 3.5, class: "no" }));
+      g.appendChild(el("line", { x1: cx, y1: 308, x2: xf, y2: 308, class: "linha-bt" }));
+      g.appendChild(el("line", { x1: xf, y1: 308, x2: xf, y2: 352, class: "linha-bt" }));
+      if (t.filtro.tc_do_medidor && t.medidor) {
+        // mesmo TC do medidor: secundário em série no medidor e no filtro
+        const xm = xf + 22;
+        const lig = el("path", { d: `M ${cx + 7} 292 L ${xm} 292 L ${xm} 347`, class: "ligacao-medicao", fill: "none" });
+        lig.appendChild(el("title", {}, [`TC compartilhado: ${t.medidor.dispositivo} e ${t.filtro.dispositivo}`]));
+        g.appendChild(lig);
+        g.appendChild(texto(cx + 40, 286, "TC compartilhado", { class: "rotulo pequeno" }));
+        g.appendChild(texto(xm + 8, 330, "Filtro ativo", { class: "rotulo pequeno" }));
+      } else {
+        g.appendChild(texto(xf + 8, 300, "Filtro ativo", { class: "rotulo pequeno" }));
+      }
+      medidores.push(equipamento(g, t.filtro, xf, 352, "filtro"));
     }
     svg.appendChild(g);
   });
   return medidores;
+}
+
+// Ícone clicável de um equipamento (medidor ou filtro), centrado em xCentro, com o valor ao lado.
+function equipamento(g, m, xCentro, ym, papel = "medidor") {
+  const gm = el("g", { class: "medidor sem-dados" });
+  const corpo = el("g");
+  const tam = (ICONES[m.icone] || ICONES.generico)(corpo);
+  gm.setAttribute("transform", `translate(${xCentro - tam.largura / 2} ${ym})`);
+  gm.appendChild(el("rect", { x: -5, y: -5, width: tam.largura + 10, height: tam.altura + 10, rx: 10, class: "moldura" }));
+  gm.appendChild(corpo);
+  gm.appendChild(texto(tam.largura / 2, tam.altura + 20, m.dispositivo, { class: "rotulo pequeno", "text-anchor": "middle" }));
+  gm.appendChild(el("text", { x: tam.largura / 2, y: tam.altura + 34, class: "estado", "text-anchor": "middle" }, [""]));
+  const dica = el("title", {}, [m.dispositivo]);
+  gm.appendChild(dica);
+  const lateral = el("g", { transform: `translate(${tam.largura + 12} ${tam.altura / 2 - 26})` });
+  lateral.appendChild(el("rect", { x: 0, y: 0, width: 126, height: 52, rx: 6, class: "caixa-valor" }));
+  lateral.appendChild(texto(10, 16, SGE.rotulo(m.grandeza), { class: "rotulo pequeno" }));
+  lateral.appendChild(el("text", { x: 10, y: 40, class: "valor-lateral" }, ["—"]));
+  gm.appendChild(lateral);
+  gm.setAttribute("tabindex", "0");
+  gm.setAttribute("role", "button");
+  gm.addEventListener("click", () => abrirDetalhe(m, papel));
+  gm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirDetalhe(m, papel); } });
+  g.appendChild(gm);
+  return { m, gm, lateral, dica };
 }
 
 function atualizarMedidores(medidores, vivo) {
@@ -159,13 +207,14 @@ function atualizarMedidores(medidores, vivo) {
     const estado = online === false ? "sem comunicação" : (ruim ? `qualidade: ${lido.qualidade}` : (lido ? SGE.dataHora(lido.ts).split(" ")[1] || "" : "sem leitura"));
     gm.querySelector(".estado").textContent = estado;
     lateral.querySelector(".valor-lateral").textContent = `${txt} ${unid}`.trim();
-    dica.textContent = `${m.dispositivo} · ${SGE.rotulo(m.grandeza)}: ${txt} ${unid}` + (lido ? ` · lido em ${SGE.dataHora(lido.ts)}` : "") + "\nClique para ver todas as medições";
+    dica.textContent = `${m.dispositivo} · ${SGE.rotulo(m.grandeza)}: ${txt} ${unid}` + (lido ? ` · lido em ${SGE.dataHora(lido.ts)}` : "") + "\nClique para abrir a tela do equipamento";
   }
 }
 
-// ---------------------------------------------------------------- tela do medidor (web/static/medidor.js)
-function abrirDetalhe(m) {
-  if (m.dispositivo_id) MED.abrir(m.dispositivo_id);
+// ---------------------------------------------------------------- telas do medidor (medidor.js) e do filtro (filtro.js)
+function abrirDetalhe(m, papel) {
+  if (!m.dispositivo_id) return;
+  if (papel === "filtro") FIL.abrir(m.dispositivo_id); else MED.abrir(m.dispositivo_id);
 }
 
 async function iniciarDiagrama(svg, slug) {

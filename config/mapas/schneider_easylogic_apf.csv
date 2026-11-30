@@ -1,0 +1,112 @@
+grandeza,descricao,funcao,endereco,base,tipo,word_order,escala,unidade,grupo,verificado,obs
+status_inicializacao_pendente,Initialization flags (1 = requer inicialização),02,0,0,BIT,ABCD,1,,status,nao,0x0000
+status_em_operacao,"Operational status (0 standby, 1 operação)",02,1,0,BIT,ABCD,1,,status,nao,0x0001
+alarme_curto_inversor,Inverter short-circuit fault,02,40,0,BIT,ABCD,1,,status,nao,"0x0028; 0 normal, 1 anormal"
+alarme_corrente_saida,Abnormal output current,02,41,0,BIT,ABCD,1,,status,nao,"0x0029; 0 normal, 1 anormal"
+alarme_fonte_auxiliar,Auxiliary power failure,02,42,0,BIT,ABCD,1,,status,nao,"0x002A; 0 normal, 1 anormal"
+alarme_ventilador,Fan fault,02,44,0,BIT,ABCD,1,,status,nao,"0x002C; 0 normal, 1 anormal"
+alarme_sobretemperatura_inversor,Inverter over temperature,02,45,0,BIT,ABCD,1,,status,nao,"0x002D; 0 normal, 1 anormal"
+alarme_relacao_tc,CT ratio setting fault,02,46,0,BIT,ABCD,1,,status,nao,"0x002E; 0 normal, 1 anormal"
+alarme_sobrecarga_inversor,Inverter overload fault,02,47,0,BIT,ABCD,1,,status,nao,"0x002F; 0 normal, 1 anormal"
+alarme_falha_sistema,System failure,02,48,0,BIT,ABCD,1,,status,nao,"0x0030; 0 normal, 1 anormal"
+alarme_frequencia_entrada,Input frequency abnormalities,02,49,0,BIT,ABCD,1,,status,nao,"0x0031; 0 normal, 1 anormal"
+alarme_tensao_entrada,Abnormal input voltage,02,50,0,BIT,ABCD,1,,status,nao,"0x0032; 0 normal, 1 anormal"
+alarme_sequencia_fase,Input phase sequence inversion,02,51,0,BIT,ABCD,1,,status,nao,"0x0033; 0 normal, 1 anormal"
+alarme_compatibilidade_software,Control software compatibility fault,02,52,0,BIT,ABCD,1,,status,nao,"0x0034; 0 normal, 1 anormal"
+alarme_parametro_controlador,Controller parameter setting fault,02,53,0,BIT,ABCD,1,,status,nao,"0x0035; 0 normal, 1 anormal"
+alarme_parametro_monitoracao,Monitoring parameter setting fault,02,54,0,BIT,ABCD,1,,status,nao,"0x0036; 0 normal, 1 anormal"
+alarme_leitura_capacidade,Local capacity reading fault,02,55,0,BIT,ABCD,1,,status,nao,"0x0037; 0 normal, 1 anormal"
+alarme_parada_emergencia,Emergency stop,02,56,0,BIT,ABCD,1,,status,nao,"0x0038; 0 normal, 1 anormal"
+alarme_diferenca_barramento,Abnormal bus difference,02,57,0,BIT,ABCD,1,,status,nao,"0x0039; 0 normal, 1 anormal"
+alarme_sensor_hall,Hall fault,02,65,0,BIT,ABCD,1,,status,nao,"0x0041; 0 normal, 1 anormal"
+alarme_desequilibrio_corrente_saida,Output current unbalance,02,70,0,BIT,ABCD,1,,status,nao,"0x0046; 0 normal, 1 anormal"
+alarme_sobrecarga_harmonica,Harmonic overload,02,71,0,BIT,ABCD,1,,status,nao,"0x0047; 0 normal, 1 anormal"
+alarme_comunicacao_422,422 communication failure,02,73,0,BIT,ABCD,1,,status,nao,"0x0049; 0 normal, 1 anormal"
+alarme_comunicacao_can,CAN communication failure,02,74,0,BIT,ABCD,1,,status,nao,"0x004A; 0 normal, 1 anormal"
+alarme_falta_fase_entrada,Input phase loss,02,75,0,BIT,ABCD,1,,status,nao,"0x004B; 0 normal, 1 anormal"
+alarme_tensao_barramento_cc,Bus voltage over/undervoltage,02,76,0,BIT,ABCD,1,,status,nao,"0x004C; 0 normal, 1 anormal"
+alarme_fonte_alimentacao,Power Supply Fault,02,77,0,BIT,ABCD,1,,status,nao,"0x004D; 0 normal, 1 anormal"
+corrente_carga_a,Load A phase current,03,0,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0000; FC 04 também aceita
+corrente_carga_b,Load B phase current,03,2,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0002; FC 04 também aceita
+corrente_carga_c,Load C phase current,03,4,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0004; FC 04 também aceita
+thd_corrente_carga_a,Load A phase THDi,03,6,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0006; FC 04 também aceita
+thd_corrente_carga_b,Load B phase THDi,03,8,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0008; FC 04 também aceita
+thd_corrente_carga_c,Load C phase THDi,03,10,0,FLOAT32,ABCD,1,%,qualidade,nao,0x000A; FC 04 também aceita
+fp_carga_a,Load A phase power factor,03,12,0,FLOAT32,ABCD,1,,instantaneo,nao,0x000C; FC 04 também aceita
+fp_carga_b,Load B phase power factor,03,14,0,FLOAT32,ABCD,1,,instantaneo,nao,0x000E; FC 04 também aceita
+fp_carga_c,Load C phase power factor,03,16,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0010; FC 04 também aceita
+corrente_indutor_a,Phase A inductance current,03,18,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0012; FC 04 também aceita
+corrente_indutor_b,Phase B inductance current,03,20,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0014; FC 04 também aceita
+corrente_indutor_c,Phase C inductance current,03,22,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0016; FC 04 também aceita
+potencia_aparente_a,Source side A phase apparent power,03,24,0,FLOAT32,ABCD,1,kVA,instantaneo,nao,0x0018; FC 04 também aceita
+potencia_aparente_b,Source side B phase apparent power,03,26,0,FLOAT32,ABCD,1,kVA,instantaneo,nao,0x001A; FC 04 também aceita
+potencia_aparente_c,Source side C phase apparent power,03,28,0,FLOAT32,ABCD,1,kVA,instantaneo,nao,0x001C; FC 04 também aceita
+potencia_ativa_a,Source side A phase active power,03,30,0,FLOAT32,ABCD,1,kW,instantaneo,nao,0x001E; FC 04 também aceita
+potencia_ativa_b,Source side B phase active power,03,32,0,FLOAT32,ABCD,1,kW,instantaneo,nao,0x0020; FC 04 também aceita
+potencia_ativa_c,Source side C phase active power,03,34,0,FLOAT32,ABCD,1,kW,instantaneo,nao,0x0022; FC 04 também aceita
+corrente_n,Source side N line current,03,36,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0024; FC 04 também aceita
+corrente_carga_n,Load N line current,03,38,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0026; FC 04 também aceita
+corrente_a,Source side A phase current,03,40,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0028; FC 04 também aceita
+corrente_b,Source side B phase current,03,42,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x002A; FC 04 também aceita
+corrente_c,Source side C phase current,03,44,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x002C; FC 04 também aceita
+thd_corrente_a,Source side A phase THDi,03,46,0,FLOAT32,ABCD,1,%,qualidade,nao,0x002E; FC 04 também aceita
+thd_corrente_b,Source side B phase THDi,03,48,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0030; FC 04 também aceita
+thd_corrente_c,Source side C phase THDi,03,50,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0032; FC 04 também aceita
+fp_a,Source side A phase power factor,03,52,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0034; FC 04 também aceita
+fp_b,Source side B phase power factor,03,54,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0036; FC 04 também aceita
+fp_c,Source side C phase power factor,03,56,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0038; FC 04 também aceita
+temperatura_1,Temperature 1,03,58,0,FLOAT32,ABCD,1,°C,status,nao,0x003A; o protocolo não diz qual sensor é; manual: IGBT por fase e ar de entrada/saída - identificar comparando com a IHM
+temperatura_2,Temperature 2,03,60,0,FLOAT32,ABCD,1,°C,status,nao,0x003C; o protocolo não diz qual sensor é; manual: IGBT por fase e ar de entrada/saída - identificar comparando com a IHM
+temperatura_3,Temperature 3,03,62,0,FLOAT32,ABCD,1,°C,status,nao,0x003E; o protocolo não diz qual sensor é; manual: IGBT por fase e ar de entrada/saída - identificar comparando com a IHM
+potencia_reativa_a,Source side A phase reactive power,03,64,0,FLOAT32,ABCD,1,kvar,instantaneo,nao,0x0040; FC 04 também aceita
+potencia_reativa_b,Source side B phase reactive power,03,66,0,FLOAT32,ABCD,1,kvar,instantaneo,nao,0x0042; FC 04 também aceita
+potencia_reativa_c,Source side C phase reactive power,03,68,0,FLOAT32,ABCD,1,kvar,instantaneo,nao,0x0044; FC 04 também aceita
+cos_phi_a,Source side A phase COSPHI,03,70,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0046; FC 04 também aceita
+cos_phi_b,Source side B phase COSPHI,03,72,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0048; FC 04 também aceita
+cos_phi_c,Source side C phase COSPHI,03,74,0,FLOAT32,ABCD,1,,instantaneo,nao,0x004A; FC 04 também aceita
+potencia_reativa_carga_a,Load A phase reactive power,03,76,0,FLOAT32,ABCD,1,kvar,instantaneo,nao,0x004C; FC 04 também aceita
+potencia_reativa_carga_b,Load B phase reactive power,03,78,0,FLOAT32,ABCD,1,kvar,instantaneo,nao,0x004E; FC 04 também aceita
+potencia_reativa_carga_c,Load C phase reactive power,03,80,0,FLOAT32,ABCD,1,kvar,instantaneo,nao,0x0050; FC 04 também aceita
+corrente_compensacao_a,A phase compensation current,03,82,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0052; FC 04 também aceita
+corrente_compensacao_b,B phase compensation current,03,84,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0054; FC 04 também aceita
+corrente_compensacao_c,C phase compensation current,03,86,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0056; FC 04 também aceita
+carregamento_compensacao_a,A phase compensation current load rate,03,88,0,FLOAT32,ABCD,1,%,instantaneo,nao,0x0058; FC 04 também aceita
+carregamento_compensacao_b,B phase compensation current load rate,03,90,0,FLOAT32,ABCD,1,%,instantaneo,nao,0x005A; FC 04 também aceita
+carregamento_compensacao_c,C phase compensation current load rate,03,92,0,FLOAT32,ABCD,1,%,instantaneo,nao,0x005C; FC 04 também aceita
+temperatura_4,Temperature 4,03,94,0,FLOAT32,ABCD,1,°C,status,nao,0x005E; o protocolo não diz qual sensor é; manual: IGBT por fase e ar de entrada/saída - identificar comparando com a IHM
+temperatura_5,Temperature 5,03,96,0,FLOAT32,ABCD,1,°C,status,nao,0x0060; o protocolo não diz qual sensor é; manual: IGBT por fase e ar de entrada/saída - identificar comparando com a IHM
+temperatura_6,Temperature 6,03,98,0,FLOAT32,ABCD,1,°C,status,nao,0x0062; o protocolo não diz qual sensor é; manual: IGBT por fase e ar de entrada/saída - identificar comparando com a IHM
+potencia_aparente_carga_a,Load A phase apparent power,03,100,0,FLOAT32,ABCD,1,kVA,instantaneo,nao,0x0064; FC 04 também aceita
+potencia_aparente_carga_b,Load B phase apparent power,03,102,0,FLOAT32,ABCD,1,kVA,instantaneo,nao,0x0066; FC 04 também aceita
+potencia_aparente_carga_c,Load C phase apparent power,03,104,0,FLOAT32,ABCD,1,kVA,instantaneo,nao,0x0068; FC 04 também aceita
+potencia_ativa_carga_a,Load A phase active power,03,106,0,FLOAT32,ABCD,1,kW,instantaneo,nao,0x006A; FC 04 também aceita
+potencia_ativa_carga_b,Load B phase active power,03,108,0,FLOAT32,ABCD,1,kW,instantaneo,nao,0x006C; FC 04 também aceita
+potencia_ativa_carga_c,Load C phase active power,03,110,0,FLOAT32,ABCD,1,kW,instantaneo,nao,0x006E; FC 04 também aceita
+cos_phi_carga_a,Load A phase COSPHI,03,112,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0070; FC 04 também aceita
+cos_phi_carga_b,Load B phase COSPHI,03,114,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0072; FC 04 também aceita
+cos_phi_carga_c,Load C phase COSPHI,03,116,0,FLOAT32,ABCD,1,,instantaneo,nao,0x0074; FC 04 também aceita
+tensao_an,Source side A phase voltage,03,118,0,FLOAT32,ABCD,1,V,instantaneo,nao,0x0076; FC 04 também aceita
+tensao_bn,Source side B phase voltage,03,120,0,FLOAT32,ABCD,1,V,instantaneo,nao,0x0078; FC 04 também aceita
+tensao_cn,Source side C phase voltage,03,122,0,FLOAT32,ABCD,1,V,instantaneo,nao,0x007A; FC 04 também aceita
+frequencia_a,Source side A phase frequency,03,124,0,FLOAT32,ABCD,1,Hz,instantaneo,nao,0x007C; FC 04 também aceita
+frequencia_b,Source side B phase frequency,03,126,0,FLOAT32,ABCD,1,Hz,instantaneo,nao,0x007E; FC 04 também aceita
+frequencia_c,Source side C phase frequency,03,128,0,FLOAT32,ABCD,1,Hz,instantaneo,nao,0x0080; FC 04 também aceita
+thd_tensao_a,Source side A phase THDU,03,130,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0082; FC 04 também aceita
+thd_tensao_b,Source side B phase THDU,03,132,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0084; FC 04 também aceita
+thd_tensao_c,Source side C phase THDU,03,134,0,FLOAT32,ABCD,1,%,qualidade,nao,0x0086; FC 04 também aceita
+tempo_operacao,Complete machine runtime,03,148,0,FLOAT32,ABCD,1,s,status,nao,0x0094; FC 04 também aceita
+tempo_carga_acima_50,Greater than 50% load run time,03,150,0,FLOAT32,ABCD,1,s,status,nao,0x0096; FC 04 também aceita
+tempo_carga_abaixo_50,Less than 50% load run time,03,152,0,FLOAT32,ABCD,1,s,status,nao,0x0098; FC 04 também aceita
+barramento_cc_positivo,Positive DC bus voltage,03,154,0,FLOAT32,ABCD,1,V,status,nao,0x009A; FC 04 também aceita
+barramento_cc_negativo,Negative DC bus voltage,03,156,0,FLOAT32,ABCD,1,V,status,nao,0x009C; FC 04 também aceita
+protocolo_versao_dsp,Protocol Version (módulo DSP),03,4096,0,UINT16,ABCD,1,,config,nao,0x1000; decimal: 100 = V100
+software_versao_dsp,Software version (módulo DSP),03,4097,0,UINT16,ABCD,1,,config,nao,"0x1001; 12 bits altos = versão principal, 4 baixos = ramo"
+endereco_dsp,Device Address (módulo DSP),03,4098,0,UINT16,ABCD,1,,config,nao,0x1002; 1 a 247
+protocolo_versao_ihm,Protocol Version (monitoração/IHM),03,4608,0,UINT16,ABCD,1,,config,nao,0x1200; decimal: 100 = V100
+software_versao_ihm,Software version (monitoração/IHM),03,4609,0,UINT16,ABCD,1,,config,nao,"0x1201; 12 bits altos = versão principal, 4 baixos = ramo"
+endereco_ihm,Device Address (monitoração/IHM),03,4610,0,UINT16,ABCD,1,,config,nao,0x1202; 1 a 247
+relacao_tc,Set CT ratio,03,8194,0,FLOAT32,ABCD,1,,config,nao,"0x2002; parâmetro; [0, 30000], padrão 300. SOMENTE LEITURA"
+relacao_trafo_externo,Ratio of external transformers,03,8196,0,FLOAT32,ABCD,1,,config,nao,"0x2004; parâmetro; [0,1; 75], padrão 1,0. SOMENTE LEITURA"
+taxa_compensacao_harmonica,Harmonic compensation rate setting,03,8204,0,FLOAT32,ABCD,1,,config,nao,0x200C; parâmetro. SOMENTE LEITURA
+fp_alvo,Set target power factor,03,8206,0,FLOAT32,ABCD,1,,config,nao,"0x200E; parâmetro; [-1, 1], padrão 1. SOMENTE LEITURA"
+modo_operacao,Operating mode settings,03,8220,0,FLOAT32,ABCD,1,,config,nao,"0x201C; 0 H, 1 H+Q, 2 H+Q+B... (apêndice I). SOMENTE LEITURA"

@@ -56,4 +56,12 @@ dispositivos:
     barramento: simulador
     endereco_modbus: 2
     mapa: config/mapas/schneider_gologic_em3261.csv
+    grupos: [instantaneo, energia, demanda, qualidade, status, config]   # config: relação do TC (conferência do TC compartilhado)
     local: Simulado
+  - nome: SIM_SCH_APF
+    modelo: Schneider EasyLogic APF 100A
+    barramento: simulador
+    endereco_modbus: 3
+    mapa: config/mapas/schneider_easylogic_apf.csv
+    grupos: [instantaneo, energia, demanda, qualidade, status, config]   # config: relação do TC (conferência do TC compartilhado)
+    local: Simulado (filtro ativo no TR-03)
