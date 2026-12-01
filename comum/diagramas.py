@@ -14,11 +14,20 @@ from pydantic import BaseModel, Field
 from comum.config import Config
 
 
+class LinhaFases(BaseModel):
+    """Linha da tabela compacta ao lado do ícone: uma grandeza por fase, na ordem A, B, C."""
+    rotulo: str
+    grandezas: list[str] = Field(min_length=3, max_length=3)
+    casas: int = 2  # casas decimais na tela
+
+
 class MedidorDiagrama(BaseModel):
     dispositivo: str  # nome do dispositivo em dispositivos.yaml
     icone: Literal["schneider_em3261", "weg_mmw02", "schneider_apf", "generico"] = "generico"
     grandeza: str = "potencia_ativa_total"
     unidade_exibicao: str | None = None  # ex.: W (converte de kW só na tela); o valor fica sempre ao lado do ícone
+    # se preenchida, a caixa ao lado do ícone mostra uma tabela A/B/C (fonte menor) em vez do valor único
+    fases: list[LinhaFases] = Field(default_factory=list)
 
 
 class FiltroDiagrama(MedidorDiagrama):

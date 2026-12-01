@@ -43,6 +43,13 @@ transformadores:
       dispositivo: SIM_SCH_APF
       icone: schneider_apf
       grandeza: thd_corrente_a   # THDi da rede (lado da fonte), fase A
+      fases:                     # tabela A/B/C ao lado do ícone: THDi da rede (resultado do filtro) e FP da carga
+        - rotulo: THDi %
+          grandezas: [thd_corrente_a, thd_corrente_b, thd_corrente_c]
+          casas: 1
+        - rotulo: FP carga
+          grandezas: [fp_carga_a, fp_carga_b, fp_carga_c]
+          casas: 2
       tc_do_medidor: true        # o filtro usa o mesmo TC do EM3261 (TC a montante da derivação do filtro)
   - nome: TR-04
     potencia_kva: 1000

@@ -118,6 +118,9 @@ details summary { cursor: pointer; color: var(--text-secondary); margin-top: 8px
 .unifilar .medidor.online .caixa-valor { stroke: var(--ok); }
 .unifilar .valor-lateral { fill: var(--text-primary); font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .unifilar .medidor.qualidade-ruim .valor-lateral { fill: var(--aviso); }
+.unifilar .rotulo.mini { font-size: 8.5px; }
+.unifilar .valor-fase { fill: var(--text-primary); font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.unifilar .valor-fase.ruim { fill: var(--aviso); }
 .legenda { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
 .legenda .nota { color: var(--text-muted); font-size: 12px; }
 

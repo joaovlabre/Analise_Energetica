@@ -177,25 +177,46 @@ function equipamento(g, m, xCentro, ym, papel = "medidor") {
   gm.appendChild(dica);
   const lateral = el("g", { transform: `translate(${tam.largura + 12} ${tam.altura / 2 - 26})` });
   lateral.appendChild(el("rect", { x: 0, y: 0, width: 126, height: 52, rx: 6, class: "caixa-valor" }));
-  lateral.appendChild(texto(10, 16, SGE.rotulo(m.grandeza), { class: "rotulo pequeno" }));
-  lateral.appendChild(el("text", { x: 10, y: 40, class: "valor-lateral" }, ["—"]));
+  const celulas = [];
+  if (m.fases && m.fases.length) {
+    // tabela compacta no mesmo espaço: cabeçalho A/B/C e uma linha por grandeza
+    const colunas = [56, 83, 110];
+    ["A", "B", "C"].forEach((f, i) => lateral.appendChild(texto(colunas[i], 12, f, { class: "rotulo mini", "text-anchor": "middle" })));
+    const passoLinha = 36 / m.fases.length;
+    m.fases.forEach((linha, j) => {
+      const y = 16 + passoLinha * (j + 0.5) + 4;
+      lateral.appendChild(texto(7, y, linha.rotulo, { class: "rotulo mini" }));
+      linha.grandezas.forEach((gr, i) => {
+        const t = el("text", { x: colunas[i], y, class: "valor-fase", "text-anchor": "middle" }, ["—"]);
+        lateral.appendChild(t);
+        celulas.push({ grandeza: gr, casas: linha.casas, rotulo: linha.rotulo, fase: "ABC"[i], t });
+      });
+    });
+  } else {
+    lateral.appendChild(texto(10, 16, SGE.rotulo(m.grandeza), { class: "rotulo pequeno" }));
+    lateral.appendChild(el("text", { x: 10, y: 40, class: "valor-lateral" }, ["—"]));
+  }
   gm.appendChild(lateral);
   gm.setAttribute("tabindex", "0");
   gm.setAttribute("role", "button");
   gm.addEventListener("click", () => abrirDetalhe(m, papel));
   gm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirDetalhe(m, papel); } });
   g.appendChild(gm);
-  return { m, gm, lateral, dica };
+  return { m, gm, lateral, dica, celulas };
 }
 
+// grandezas que o diagrama pede ao vivo para um equipamento
+const grandezasDe = m => (m.fases && m.fases.length) ? m.fases.flatMap(l => l.grandezas) : [m.grandeza];
+
 function atualizarMedidores(medidores, vivo) {
-  for (const { m, gm, lateral, dica } of medidores) {
+  for (const { m, gm, lateral, dica, celulas } of medidores) {
     const est = vivo[String(m.dispositivo_id)];
-    const lido = est && est.valores[m.grandeza];
     const online = est ? est.online : null;
     gm.classList.toggle("online", online === true);
     gm.classList.toggle("offline", online === false);
     gm.classList.toggle("sem-dados", online === null || online === undefined);
+    if (celulas.length) { atualizarTabelaFases(m, gm, celulas, dica, est, online); continue; }
+    const lido = est && est.valores[m.grandeza];
     const ruim = lido && lido.qualidade !== "ok";
     gm.classList.toggle("qualidade-ruim", !!ruim);
     let txt = "—", unid = "";
@@ -211,6 +232,25 @@ function atualizarMedidores(medidores, vivo) {
   }
 }
 
+function atualizarTabelaFases(m, gm, celulas, dica, est, online) {
+  let maisRecente = null, algumRuim = false;
+  const linhasDica = [];
+  for (const c of celulas) {
+    const lido = est && est.valores[c.grandeza];
+    const ruim = !!lido && lido.qualidade !== "ok";
+    algumRuim = algumRuim || ruim;
+    const txt = (lido && online !== false) ? SGE.num(lido.valor, c.casas) : "—";
+    c.t.textContent = txt;
+    c.t.classList.toggle("ruim", ruim);
+    if (lido && (!maisRecente || lido.ts > maisRecente)) maisRecente = lido.ts;
+    linhasDica.push(`${c.rotulo} ${c.fase}: ${txt}${lido && lido.unidade ? " " + lido.unidade : ""}`);
+  }
+  gm.classList.toggle("qualidade-ruim", algumRuim);
+  gm.querySelector(".estado").textContent = online === false ? "sem comunicação"
+    : (algumRuim ? "qualidade: verificar" : (maisRecente ? SGE.dataHora(maisRecente).split(" ")[1] || "" : "sem leitura"));
+  dica.textContent = `${m.dispositivo}\n${linhasDica.join("\n")}` + (maisRecente ? `\nlido em ${SGE.dataHora(maisRecente)}` : "") + "\nClique para abrir a tela do equipamento";
+}
+
 // ---------------------------------------------------------------- telas do medidor (medidor.js) e do filtro (filtro.js)
 function abrirDetalhe(m, papel) {
   if (!m.dispositivo_id) return;
@@ -220,7 +260,7 @@ function abrirDetalhe(m, papel) {
 async function iniciarDiagrama(svg, slug) {
   const d = await SGE.get(`/api/diagramas/${slug}`);
   const medidores = desenharUnifilar(svg, d);
-  const itens = medidores.filter(x => x.m.dispositivo_id).map(x => ({ dispositivo_id: x.m.dispositivo_id, grandezas: [x.m.grandeza] }));
+  const itens = medidores.filter(x => x.m.dispositivo_id).map(x => ({ dispositivo_id: x.m.dispositivo_id, grandezas: grandezasDe(x.m) }));
   async function ciclo() {
     try {
       const r = await fetch("/api/ao_vivo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itens }) });

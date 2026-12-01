@@ -107,3 +107,23 @@ def test_tc_do_medidor_sem_medidor_e_recusado(cliente, tmp_path):
     cfg.diagramas = [str(arq)]
     with pytest.raises(ValueError, match="tc_do_medidor"):
         carregar_diagramas(cfg)
+
+
+def test_filtro_com_tabela_de_fases(cliente):
+    c, _, _ = cliente
+    tr3 = next(t for t in c.get("/api/diagramas/unifilar-geral").json()["transformadores"] if t["nome"] == "TR-03")
+    fases = tr3["filtro"]["fases"]
+    assert [l["rotulo"] for l in fases] == ["THDi %", "FP carga"]
+    assert fases[0]["grandezas"] == ["thd_corrente_a", "thd_corrente_b", "thd_corrente_c"] and fases[0]["casas"] == 1
+    assert fases[1]["grandezas"] == ["fp_carga_a", "fp_carga_b", "fp_carga_c"]
+    assert tr3["medidor"]["fases"] == []  # medidor continua com o valor único
+
+
+def test_linha_de_fases_exige_tres_grandezas(cliente, tmp_path):
+    _, _, cfg = cliente
+    arq = tmp_path / "d.yaml"
+    arq.write_text("slug: x\nnome: X\nbarra: {nome: B}\ntransformadores:\n  - nome: T\n"
+                   "    filtro: {dispositivo: SIM_SCH_APF, fases: [{rotulo: FP, grandezas: [fp_a, fp_b]}]}\n", encoding="utf-8")
+    cfg.diagramas = [str(arq)]
+    with pytest.raises(Exception):
+        carregar_diagramas(cfg)

@@ -29,7 +29,7 @@ def test_mapa_filtro_apf():
     assert apf["status_em_operacao"].funcao == 2 and apf["status_em_operacao"].endereco == 0x0001
     assert apf["alarme_fonte_alimentacao"].endereco == 0x004D and apf["alarme_fonte_alimentacao"].tipo == "BIT"
     assert all(p.funcao in (2, 3) for p in apf.values())  # o coletor só lê o filtro
-    assert not any(p.verificado for p in apf.values())
+    assert all(p.verificado for p in apf.values())  # conferido com a IHM em campo (2026-12-01)
     # o protocolo limita a 50 valores analógicos por quadro (100 registradores)
     assert all(b.quantidade <= 100 for b in montar_blocos(list(apf.values())))
 
