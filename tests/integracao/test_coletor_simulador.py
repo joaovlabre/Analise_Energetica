@@ -142,7 +142,7 @@ async def test_api_expoe_dados(ambiente):
     assert "tensao_an" in cliente.get("/api/grandezas", params=dict(dispositivo_id=weg_id)).json()
     assert cliente.get("/api/energia", params=dict(dispositivo_id=weg_id)).status_code == 200
     assert cliente.get("/api/comunicacao").status_code == 200
-    for pagina in ("/", "/tendencias", "/energia", "/comunicacao"):
+    for pagina in ("/", "/graficos", "/tendencias", "/energia", "/comunicacao"):
         r = cliente.get(pagina)
         assert r.status_code == 200 and "SGE" in r.text
     assert cliente.get("/api/dispositivos/999/atual").status_code == 404

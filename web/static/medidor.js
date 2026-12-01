@@ -90,7 +90,7 @@ const MED = (() => {
         </div>
       </section>
       <section class="pme-secao pme-links"><h3>Atalhos</h3>
-        <a href="/tendencias">📈<br>Tendências</a><a href="/comunicacao">📡<br>Comunicação</a>
+        <a href="/graficos">📈<br>Gráficos</a><a href="/comunicacao">📡<br>Comunicação</a>
       </section>`;
     return div;
   }
@@ -135,7 +135,7 @@ const MED = (() => {
         <tr><th>Bruta (imp + exp)</th><td data-g="energia_ativa_bruta" data-casas="0"></td><td data-g="energia_reativa_bruta" data-casas="0"></td><td>—</td></tr>
       </tbody></table>`;
     const links = document.createElement("section"); links.className = "pme-secao pme-links";
-    links.innerHTML = `<h3>Atalhos</h3><a href="/energia">📊<br>Energia 15 min</a><a href="/paineis/consumo-linha">⚙️<br>Consumo por linha</a><a href="/tendencias">📈<br>Tendências</a>`;
+    links.innerHTML = `<h3>Atalhos</h3><a href="/energia">📊<br>Energia 15 min</a><a href="/paineis/consumo-linha">⚙️<br>Consumo por linha</a><a href="/graficos">📈<br>Gráficos</a>`;
     div.append(quad, en, links);
     return div;
   }

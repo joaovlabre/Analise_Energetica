@@ -13,11 +13,11 @@ from sqlalchemy.engine import Engine
 
 from armazenamento import esquema as E
 from armazenamento.esquema import criar_engine, criar_tabelas
-from api import consumo_linha
-from comum.config import Config, carregar_hierarquia
+from api import consumo_linha, rateio
+from comum.config import Config, carregar_hierarquia, carregar_tarifas
 from comum.diagramas import carregar_diagramas
 from comum.periodo import TIPOS as TIPOS_PERIODO, resolver_periodo
-from comum.tempo import agora_utc, para_local
+from comum.tempo import FUSO_EXIBICAO, agora_utc, para_local, para_utc_ingenuo
 
 RAIZ = Path(__file__).resolve().parent.parent
 WEB = RAIZ / "web"
@@ -215,6 +215,18 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             raise HTTPException(422, str(e))
         return consumo_linha.consultar(engine, cfg, lin, ini, f, agora)
 
+    @app.get("/api/rateio_produto")
+    def rateio_produto(linha: str, inicio: datetime, fim: datetime):
+        """Rateio da energia da linha entre os produtos. inicio/fim em horário local (America/Araguaina)."""
+        try:
+            lin = hierarquia.linha(linha)
+        except KeyError as e:
+            raise HTTPException(404, str(e.args[0]))
+        ini, f = (para_utc_ingenuo(d if d.tzinfo else d.replace(tzinfo=FUSO_EXIBICAO)) for d in (inicio, fim))
+        if f <= ini:
+            raise HTTPException(422, "o fim deve ser depois do início")
+        return rateio.consultar(engine, lin, carregar_tarifas(cfg), ini, f)
+
     @app.get("/api/diagramas")
     def lista_diagramas():
         return [dict(slug=d.slug, nome=d.nome, descricao=d.descricao) for d in diagramas.values()]
@@ -320,13 +332,21 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             raise HTTPException(404, "painel não encontrado")
         return _pagina(p["template"], request, p["nome"], "paineis", painel=p)
 
-    @app.get("/tendencias", response_class=HTMLResponse)
-    def tela_tendencias(request: Request):
-        return _pagina("tendencias.html", request, "Tendências", "tendencias")
+    @app.get("/graficos", response_class=HTMLResponse)
+    def tela_graficos(request: Request):
+        return _pagina("graficos.html", request, "Gráficos", "graficos")
+
+    @app.get("/tendencias")
+    def tela_tendencias_antiga():
+        return RedirectResponse("/graficos", status_code=301)  # endereço antigo (menu "Tendências")
 
     @app.get("/energia", response_class=HTMLResponse)
     def tela_energia(request: Request):
         return _pagina("energia.html", request, "Energia 15 min", "relatorios")
+
+    @app.get("/rateio", response_class=HTMLResponse)
+    def tela_rateio(request: Request):
+        return _pagina("rateio.html", request, "Rateio por produto", "relatorios", linhas=[l.nome for l in hierarquia.linhas])
 
     @app.get("/comunicacao", response_class=HTMLResponse)
     def tela_comunicacao(request: Request):

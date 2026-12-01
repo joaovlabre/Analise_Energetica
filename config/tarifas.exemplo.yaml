@@ -1,0 +1,5 @@
+# MODELO de tarifas.yaml (o real fica em config/local/). preco_kwh nulo = custo "a definir".
+energia_eletrica:
+  - vigencia_inicio: 2026-11-01
+    preco_kwh: null          # [A DEFINIR] R$/kWh, baseado em preço de mercado (informar)
+    fonte: a informar pelo usuário

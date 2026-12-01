@@ -37,6 +37,7 @@ class FiltroDiagrama(MedidorDiagrama):
 
 class Transformador(BaseModel):
     nome: str
+    area: str | None = None  # área / fábrica que o trafo alimenta (ex.: Ruminantes), mostrada abaixo do nome
     potencia_kva: float | None = None
     tensao_primaria_kv: float | None = None
     tensao_secundaria_kv: float | None = None  # entre fases

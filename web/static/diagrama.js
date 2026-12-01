@@ -124,6 +124,7 @@ function desenharUnifilar(svg, d) {
     const sec = t.tensao_secundaria_kv ? `${volts(t.tensao_secundaria_kv)}${t.tensao_secundaria_fn_kv ? "/" + volts(t.tensao_secundaria_fn_kv) : ""} ${t.tensao_secundaria_kv < 1 ? "V" : "kV"}` : null;
     const linhas = [
       [t.nome, "rotulo forte"],
+      [t.area || "", "rotulo area"],
       [t.potencia_kva ? `${kv(t.potencia_kva)} kVA` : "potência a definir", t.potencia_kva ? "rotulo" : "rotulo indefinido"],
       [`${tp ? tp + " kV" : "?"} / ${sec ?? "?"}`, sec ? "rotulo" : "rotulo indefinido"],
       [[t.ligacao, t.impedancia_pct ? `Z ${kv(t.impedancia_pct)}%` : null].filter(Boolean).join(" · "), "rotulo pequeno"],

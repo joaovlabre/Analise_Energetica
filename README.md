@@ -19,7 +19,7 @@ O servidor fala Modbus TCP com o gateway; cada medidor é endereçado pelo seu I
 | `coletor/` | mapa CSV → pontos, decodificador (4 word orders, INT64, FP 4Q), blocos, transporte **somente leitura**, serviço de coleta |
 | `armazenamento/` | esquema SQLAlchemy, gravação (histórico só com INSERT), agregação de 15 min |
 | `calculo/` | consumo por totalizador: reset, rollover, lacuna; KPIs de consumo específico (funções puras) |
-| `api/`, `web/` | API FastAPI e telas: Painéis (Visão geral, Consumo por linha), Tendências, Relatórios (Energia 15 min), Comunicação |
+| `api/`, `web/` | API FastAPI e telas: Painéis (Visão geral, Consumo por linha), Gráficos, Relatórios (Energia 15 min), Comunicação |
 | `ferramentas/` | `varrer_serial` (descobrir quais IDs respondem, via gateway TCP ou porta COM) e `validar_campo` (Excel para conferir com o display) |
 | `tests/` | `unit/`, `integracao/` e `simulador/` (escravos Modbus TCP com injeção de falhas) |
 | `config/` | `mapas/*.csv`, `dispositivos.simulador.yaml`, `dispositivos.exemplo.yaml`; `local/` fica fora do git |

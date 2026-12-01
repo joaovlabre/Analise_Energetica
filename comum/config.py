@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import os
 import re
+from datetime import date
 from pathlib import Path
 from typing import Literal
 
@@ -129,6 +130,23 @@ class RegraAlarme(BaseModel):
     dispositivos: list[str] | None = None  # None = todos os dispositivos
 
 
+class PrecoEnergia(BaseModel):
+    """Preço do kWh com vigência. preco_kwh nulo = ainda não informado (custo aparece como 'a definir')."""
+
+    vigencia_inicio: date
+    preco_kwh: float | None = Field(default=None, ge=0)  # R$/kWh
+    fonte: str | None = None
+
+
+class Tarifas(BaseModel):
+    energia_eletrica: list[PrecoEnergia] = Field(default_factory=list)
+
+    def preco_energia_em(self, dia: date) -> PrecoEnergia | None:
+        """Preço vigente no dia (o de vigência mais recente até a data)."""
+        validos = [p for p in self.energia_eletrica if p.vigencia_inicio <= dia]
+        return max(validos, key=lambda p: p.vigencia_inicio) if validos else None
+
+
 class Banco(BaseModel):
     url: str = "sqlite:///dados/sge.db"  # aceita ${VAR}, lida do ambiente ou do .env do projeto
 
@@ -146,6 +164,7 @@ class Config(BaseModel):
     barramentos: list[Barramento]
     dispositivos: list[Dispositivo]
     hierarquia: str | None = None  # caminho do hierarquia.yaml (linhas -> medidores)
+    tarifas: str | None = None  # caminho do tarifas.yaml (preço do kWh com vigência)
     diagramas: list[str] = Field(default_factory=list)  # arquivos YAML de diagramas unifilares
     alarmes: list[RegraAlarme] = Field(default_factory=list)
 
@@ -254,3 +273,11 @@ def carregar_hierarquia(cfg: Config) -> Hierarquia:
             if m.dispositivo not in nomes:
                 raise ValueError(f"hierarquia: linha '{l.nome}' usa o medidor '{m.dispositivo}', que não está em dispositivos")
     return h
+
+
+def carregar_tarifas(cfg: Config) -> Tarifas:
+    """Lê o tarifas.yaml indicado na configuração (sem arquivo: sem preços)."""
+    if not cfg.tarifas:
+        return Tarifas()
+    with Path(cfg.tarifas).open(encoding="utf-8") as f:
+        return Tarifas.model_validate(yaml.safe_load(f) or {})

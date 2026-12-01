@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="abas-relatorio"><a href="/energia">Energia 15 min</a><a href="/rateio" class="ativo">Rateio por produto</a></div>
+<div class="filtros">
+  <label>Linha <select id="linha">{% for l in linhas %}<option>{{ l }}</option>{% endfor %}</select></label>
+  <label>Início <input type="datetime-local" id="inicio"></label>
+  <label>Fim <input type="datetime-local" id="fim"></label>
+  <button id="atualizar">Calcular</button>
+</div>
+<div class="cartao">
+  <h2>Rateio da energia por produto <span class="contagem" id="criterio"></span></h2>
+  <div class="resumo">
+    <div>Energia no período<br><b id="energia">—</b></div>
+    <div>Produção<br><b id="producao">—</b></div>
+    <div>Consumo específico<br><b id="kwht">—</b></div>
+    <div>Preço do kWh<br><b id="preco">—</b></div>
+    <div>Custo total<br><b id="custo">—</b></div>
+  </div>
+  <ul id="avisos" class="avisos"></ul>
+  <table>
+    <thead><tr><th>Produto</th><th style="text-align:right">Produção (t)</th><th style="text-align:right">Participação</th>
+      <th style="text-align:right">Energia (kWh)</th><th style="text-align:right">kWh/t</th><th style="text-align:right">Custo (R$)</th><th style="text-align:right">R$/t</th></tr></thead>
+    <tbody id="parcelas"></tbody>
+    <tfoot id="totais"></tfoot>
+  </table>
+</div>
+<div class="cartao">
+  <h2>Origem dos números</h2>
+  <table>
+    <thead><tr><th>Medidor</th><th>Leitura inicial do totalizador</th><th>Leitura final</th><th style="text-align:right">Energia (kWh)</th></tr></thead>
+    <tbody id="medidores"></tbody>
+  </table>
+  <h3 style="margin-top:18px">Lançamentos de produção</h3>
+  <table>
+    <thead><tr><th>Início</th><th>Fim</th><th>Produto</th><th style="text-align:right">t</th><th>Origem</th><th>Observação</th></tr></thead>
+    <tbody id="lancamentos"></tbody>
+  </table>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const local = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const kwh = v => v === null || v === undefined ? "—" : SGE.num(v, 1);
+const brl = v => v === null || v === undefined ? "a definir" : SGE.num(v, 2);
+const leitura = l => l ? `${SGE.num(l.valor, 3)} kWh em ${SGE.dataHora(l.ts)}${l.qualidade === "manual" ? ' <span class="selo aviso">manual</span>' : ""}` : "—";
+
+(function iniciar() {
+  const p = new URLSearchParams(location.search), agora = new Date();
+  if (p.get("linha")) $("linha").value = p.get("linha");
+  $("inicio").value = p.get("inicio") || local(new Date(agora.getFullYear(), agora.getMonth(), 1));
+  $("fim").value = p.get("fim") || local(agora);
+})();
+
+async function calcular() {
+  const q = new URLSearchParams({ linha: $("linha").value, inicio: $("inicio").value, fim: $("fim").value });
+  history.replaceState(null, "", `/rateio?${q}`);
+  const r = await SGE.get(`/api/rateio_produto?${q}`);
+  $("criterio").textContent = `(critério: ${r.criterio})`;
+  $("energia").textContent = r.energia_kwh === null ? "—" : `${kwh(r.energia_kwh)} kWh`;
+  $("producao").textContent = `${SGE.num(r.producao_t, 1)} t`;
+  $("kwht").textContent = r.kwh_t === null ? "—" : `${SGE.num(r.kwh_t, 2)} kWh/t`;
+  $("preco").textContent = r.preco.preco_kwh === null ? "a definir" : `R$ ${SGE.num(r.preco.preco_kwh, 4)}`;
+  $("custo").textContent = r.custo_total === null ? "a definir" : `R$ ${brl(r.custo_total)}`;
+  $("avisos").innerHTML = r.avisos.map(a => `<li>${a}</li>`).join("");
+  $("parcelas").innerHTML = r.parcelas.map(p => `<tr><td>${p.produto}</td><td class="num">${SGE.num(p.quantidade_t, 1)}</td>
+    <td class="num">${SGE.num(100 * p.participacao, 1)} %</td><td class="num">${kwh(p.energia_kwh)}</td><td class="num">${SGE.num(p.kwh_t, 2)}</td>
+    <td class="num">${brl(p.custo)}</td><td class="num">${p.custo === null ? "a definir" : SGE.num(p.custo / p.quantidade_t, 2)}</td></tr>`).join("")
+    || '<tr><td colspan="7" class="vazio">Sem rateio: falta energia ou produção no período.</td></tr>';
+  $("totais").innerHTML = r.parcelas.length ? `<tr class="total"><td>Total</td><td class="num">${SGE.num(r.producao_t, 1)}</td><td class="num">100 %</td>
+    <td class="num">${kwh(r.energia_kwh)}</td><td class="num">${SGE.num(r.kwh_t, 2)}</td><td class="num">${brl(r.custo_total)}</td>
+    <td class="num">${r.custo_total === null ? "a definir" : SGE.num(r.custo_total / r.producao_t, 2)}</td></tr>` : "";
+  $("medidores").innerHTML = r.medidores.map(m => `<tr><td>${m.dispositivo}${m.fator !== 1 ? ` (× ${SGE.num(m.fator, 2)})` : ""}</td>
+    <td>${leitura(m.leitura_inicio)}</td><td>${leitura(m.leitura_fim)}</td><td class="num">${kwh(m.energia_kwh)}</td></tr>`).join("");
+  $("lancamentos").innerHTML = r.lancamentos.map(l => `<tr><td>${SGE.dataHora(l.inicio)}</td><td>${SGE.dataHora(l.fim)}</td>
+    <td>${l.produto || ""}</td><td class="num">${SGE.num(l.quantidade_t, 1)}</td><td>${l.origem}</td><td>${l.obs || ""}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="vazio">Nenhum lançamento no período.</td></tr>';
+}
+$("atualizar").addEventListener("click", calcular);
+calcular();
+</script>
+{% endblock %}
