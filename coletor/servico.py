@@ -10,6 +10,7 @@ from datetime import datetime
 from sqlalchemy.engine import Engine
 
 from armazenamento import gravador
+from alarmes.avaliador import AvaliadorAlarmes, Transicao, regras_do_dispositivo
 from armazenamento.agregacao import agregar
 from coletor import qualidade as Q
 from coletor.barramento import Barramento
@@ -63,6 +64,7 @@ class ColetorDispositivo:
         self._ult_leitura: dict[str, float] = {}
         self._ult_gravacao: dict[str, float] = {}
         self._recusas_notificadas: set[str] = set()
+        self.alarmes = AvaliadorAlarmes(regras_do_dispositivo(cfg.alarmes, cfg_disp.nome), {p.grandeza for p in self.pontos})
 
     # ------------------------------------------------------------------ leitura
     def blocos_para(self, grupos: list[str]) -> list[Bloco]:
@@ -208,6 +210,32 @@ class ColetorDispositivo:
         await asyncio.to_thread(gravador.gravar_leituras, self.engine, historico)
         await asyncio.to_thread(gravador.atualizar_valores_atuais, self.engine, self.dispositivo_id, atuais)
         await asyncio.to_thread(self._gravar_estado, ts)
+        if self.alarmes.pares:
+            leituras = {v.grandeza: (v.valor, v.qualidade) for v in valores if v.grandeza in self.alarmes.grandezas}
+            for t in self.alarmes.avaliar(ts, leituras):
+                await asyncio.to_thread(self._gravar_transicao, t)
+
+    # ------------------------------------------------------------------ alarmes
+    def restaurar_alarmes(self) -> None:
+        """Retoma os alarmes que ficaram ativos no banco; fecha os de regras que saíram da configuração."""
+        if self.engine is None:
+            return
+        for a in gravador.alarmes_ativos(self.engine, self.dispositivo_id):
+            if self.alarmes.restaurar(a["regra"], a["grandeza"], a["id"], a["valor_extremo"]):
+                log.info("%s: alarme '%s' em %s continua ativo", self.cfg_disp.nome, a["regra"], a["grandeza"])
+            else:
+                log.info("%s: alarme '%s' em %s encerrado: regra fora da configuração", self.cfg_disp.nome, a["regra"], a["grandeza"])
+                gravador.fechar_alarme(self.engine, a["id"], agora_utc(), None, a["valor_extremo"])
+
+    def _gravar_transicao(self, t: Transicao) -> None:
+        if t.tipo == "ativar":
+            alarme_id = gravador.abrir_alarme(self.engine, self.dispositivo_id, t.regra, t.grandeza, t.ts, t.valor)
+            self.alarmes.estados[(t.regra.id, t.grandeza)].alarme_id = alarme_id
+            log.warning("%s: ALARME %s em %s (valor %.3f desde %s)", self.cfg_disp.nome, t.regra.descricao, t.grandeza, t.valor, t.ts)
+        elif t.alarme_id is not None:
+            gravador.fechar_alarme(self.engine, t.alarme_id, t.ts, t.valor, t.extremo)
+            log.info("%s: alarme normalizado: %s em %s (valor %.3f; pior %.3f)", self.cfg_disp.nome, t.regra.descricao,
+                     t.grandeza, t.valor, t.extremo if t.extremo is not None else float("nan"))
 
     async def _ao_falhar(self, ts: datetime, erro: str) -> None:
         estado = self.estado
@@ -269,6 +297,7 @@ class Coletor:
     async def executar(self, parar: asyncio.Event) -> None:
         for c in self.dispositivos:
             await asyncio.to_thread(gravador.registrar_evento, self.engine, c.dispositivo_id, agora_utc(), "inicio", "coletor iniciado")
+            await asyncio.to_thread(c.restaurar_alarmes)
         tarefas = [asyncio.create_task(self._loop_dispositivo(c, parar)) for c in self.dispositivos]
         tarefas.append(asyncio.create_task(self._loop_agregacao(parar)))
         try:

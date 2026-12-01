@@ -135,3 +135,35 @@ def gravar_estado_comunicacao(
         )
         if r.rowcount == 0:
             con.execute(insert(E.estado_comunicacao).values(dispositivo_id=dispositivo_id, **dados))
+
+
+# ---------------------------------------------------------------- alarmes
+def abrir_alarme(engine: Engine, dispositivo_id: int, regra, grandeza: str, ts_inicio: datetime, valor_inicio: float) -> int:
+    """Grava o início de um alarme (ts_fim nulo = ativo). `regra` é um comum.config.RegraAlarme."""
+    with engine.begin() as con:
+        return con.execute(
+            insert(E.alarme).values(
+                regra=regra.id, dispositivo_id=dispositivo_id, grandeza=grandeza, descricao=regra.descricao[:255],
+                severidade=regra.severidade, condicao=regra.condicao, limite=regra.limite,
+                ts_inicio_utc=ts_inicio, valor_inicio=valor_inicio, valor_extremo=valor_inicio,
+            )
+        ).inserted_primary_key[0]
+
+
+def fechar_alarme(engine: Engine, alarme_id: int, ts_fim: datetime, valor_fim: float, valor_extremo: float | None) -> None:
+    """Completa o alarme uma única vez (só se ainda estiver aberto)."""
+    with engine.begin() as con:
+        con.execute(
+            update(E.alarme)
+            .where(E.alarme.c.id == alarme_id, E.alarme.c.ts_fim_utc.is_(None))
+            .values(ts_fim_utc=ts_fim, valor_fim=valor_fim, valor_extremo=valor_extremo)
+        )
+
+
+def alarmes_ativos(engine: Engine, dispositivo_id: int) -> list[dict]:
+    A = E.alarme
+    with engine.connect() as con:
+        return [dict(l) for l in con.execute(
+            select(A.c.id, A.c.regra, A.c.grandeza, A.c.valor_extremo)
+            .where(A.c.dispositivo_id == dispositivo_id, A.c.ts_fim_utc.is_(None))
+        ).mappings()]

@@ -137,6 +137,28 @@ producao = Table(
     Column("ts_registro_utc", DateTime, nullable=False),
 )
 
+# Alarmes por limite (regras em `alarmes:` do dispositivos.yaml). Uma linha por ocorrência:
+# aberta no início (ts_fim_utc nulo = ativo) e completada uma única vez quando normaliza.
+alarme = Table(
+    "alarme",
+    metadata,
+    Column("id", IdGrande, primary_key=True, autoincrement=True),
+    Column("regra", String(60), nullable=False),
+    Column("dispositivo_id", Integer, ForeignKey("dispositivo.id"), nullable=False),
+    Column("grandeza", String(60), nullable=False),
+    Column("descricao", String(255), nullable=False),
+    Column("severidade", String(10), nullable=False),  # alta | media | baixa
+    Column("condicao", String(20), nullable=False),
+    Column("limite", Float, nullable=False),
+    Column("ts_inicio_utc", DateTime, nullable=False),
+    Column("valor_inicio", Float),
+    Column("ts_fim_utc", DateTime),
+    Column("valor_fim", Float),
+    Column("valor_extremo", Float),  # pior valor durante o alarme (gravado ao normalizar)
+)
+Index("ix_alarme_disp_fim", alarme.c.dispositivo_id, alarme.c.ts_fim_utc)
+Index("ix_alarme_inicio", alarme.c.ts_inicio_utc)
+
 correcao = Table(
     "correcao",
     metadata,

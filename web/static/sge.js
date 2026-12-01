@@ -52,6 +52,19 @@ const SGE = {
   hora(iso) {
     return new Date(iso).toLocaleTimeString("pt-BR", { timeZone: "America/Araguaina", hour: "2-digit", minute: "2-digit" });
   },
+  // triângulo de atenção (fundo amarelo, borda preta, exclamação), como SVG em texto; viewBox 24x24
+  ATENCAO: {
+    triangulo: "M12 2.6 L22.4 20.6 H1.6 Z",
+    barra: { x: 10.85, y: 8.2, width: 2.3, height: 7.2, rx: 1.15 },
+    ponto: { cx: 12, cy: 17.9, r: 1.35 },
+  },
+  iconeAtencao(tam = 18, titulo = "Alarme ativo") {
+    const A = SGE.ATENCAO, b = A.barra, p = A.ponto;
+    return `<svg class="icone-atencao" width="${tam}" height="${tam}" viewBox="0 0 24 24" role="img" aria-label="${titulo}"><title>${titulo}</title>`
+      + `<path d="${A.triangulo}" fill="#FFD400" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/>`
+      + `<rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" rx="${b.rx}" fill="#000"/>`
+      + `<circle cx="${p.cx}" cy="${p.cy}" r="${p.r}" fill="#000"/></svg>`;
+  },
   selo(online) {
     if (online === true) return '<span class="selo ok">Online</span>';
     if (online === false) return '<span class="selo falha">Sem comunicação</span>';

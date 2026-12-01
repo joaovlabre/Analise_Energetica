@@ -77,3 +77,96 @@ dispositivos:
     mapa: config/mapas/schneider_gologic_em3261.csv
     local: "[A DEFINIR]"
     ativo: true
+
+# Alarmes por limite: valem para todo dispositivo que tenha a grandeza (ou só os de `dispositivos:`).
+# condicao abs_abaixo = |valor| < limite (pega FP indutivo e capacitivo). Ativa após `atraso_s` seguidos
+# violando; normaliza após `atraso_s` seguidos em |valor| >= limite + histerese.
+alarmes:
+  - id: fp_baixo
+    descricao: Fator de potência abaixo de 0,92
+    severidade: media
+    condicao: abs_abaixo
+    limite: 0.92
+    histerese: 0.01
+    atraso_s: 60
+    grandezas:
+      - fp_total                          # EM3261 (formato IEC) e MMW02
+      - fp_a_4q                           # EM3261 por fase (fp_total_4q fica de fora: repete o fp_total)
+      - fp_b_4q
+      - fp_c_4q
+      - fp_a                              # MMW02 por fase; no filtro APF = lado da rede
+      - fp_b
+      - fp_c
+      - fp_carga_a                        # filtro APF, lado da carga
+      - fp_carga_b
+      - fp_carga_c
+
+  # Tensão em regime permanente: PRODIST Módulo 8, Anexo 8.A, Tabela 5 (380/220 V), REN ANEEL 956/2021.
+  #   adequada 350 <= TL <= 399 (F-F) / 202 <= TL <= 231 (F-N)   -> fora dela: alarme MÉDIA (tensão precária)
+  #   crítica  TL < 331 ou TL > 403 (F-F) / TL < 191 ou TL > 233   -> alarme ALTA
+  # Vale para todos os dispositivos com essas grandezas (hoje todos em 380/220 V). Outro nível de tensão
+  # exige regras próprias com `dispositivos:`.
+  - id: tensao_fn_baixa_precaria
+    descricao: Tensão F-N abaixo da faixa adequada (< 202 V, PRODIST)
+    severidade: media
+    condicao: abaixo
+    limite: 202
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_an, tensao_bn, tensao_cn]
+  - id: tensao_fn_alta_precaria
+    descricao: Tensão F-N acima da faixa adequada (> 231 V, PRODIST)
+    severidade: media
+    condicao: acima
+    limite: 231
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_an, tensao_bn, tensao_cn]
+  - id: tensao_fn_baixa_critica
+    descricao: Tensão F-N crítica (< 191 V, PRODIST)
+    severidade: alta
+    condicao: abaixo
+    limite: 191
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_an, tensao_bn, tensao_cn]
+  - id: tensao_fn_alta_critica
+    descricao: Tensão F-N crítica (> 233 V, PRODIST)
+    severidade: alta
+    condicao: acima
+    limite: 233
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_an, tensao_bn, tensao_cn]
+  - id: tensao_ff_baixa_precaria
+    descricao: Tensão F-F abaixo da faixa adequada (< 350 V, PRODIST)
+    severidade: media
+    condicao: abaixo
+    limite: 350
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_ab, tensao_bc, tensao_ca]
+  - id: tensao_ff_alta_precaria
+    descricao: Tensão F-F acima da faixa adequada (> 399 V, PRODIST)
+    severidade: media
+    condicao: acima
+    limite: 399
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_ab, tensao_bc, tensao_ca]
+  - id: tensao_ff_baixa_critica
+    descricao: Tensão F-F crítica (< 331 V, PRODIST)
+    severidade: alta
+    condicao: abaixo
+    limite: 331
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_ab, tensao_bc, tensao_ca]
+  - id: tensao_ff_alta_critica
+    descricao: Tensão F-F crítica (> 403 V, PRODIST)
+    severidade: alta
+    condicao: acima
+    limite: 403
+    histerese: 1
+    atraso_s: 60
+    grandezas: [tensao_ab, tensao_bc, tensao_ca]

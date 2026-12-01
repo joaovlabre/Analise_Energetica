@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="cartao">
+  <h2>Alarmes ativos <span id="qtd-ativos" class="contagem"></span></h2>
+  <table>
+    <thead><tr><th></th><th>Desde</th><th style="text-align:right">Duração</th><th>Dispositivo</th><th>Local</th><th>Alarme</th><th>Grandeza</th>
+      <th style="text-align:right">Limite</th><th style="text-align:right">Valor inicial</th><th style="text-align:right">Valor atual</th></tr></thead>
+    <tbody id="ativos"></tbody>
+  </table>
+</div>
+<div class="cartao">
+  <h2>Histórico
+    <select id="dias" class="seletor">
+      <option value="1">últimas 24 h</option><option value="7" selected>últimos 7 dias</option>
+      <option value="30">últimos 30 dias</option><option value="90">últimos 90 dias</option>
+    </select>
+  </h2>
+  <table>
+    <thead><tr><th></th><th>Início</th><th>Fim</th><th style="text-align:right">Duração</th><th>Dispositivo</th><th>Alarme</th><th>Grandeza</th>
+      <th style="text-align:right">Limite</th><th style="text-align:right">Pior valor</th><th style="text-align:right">Valor ao normalizar</th></tr></thead>
+    <tbody id="historico"></tbody>
+  </table>
+</div>
+<script>
+function duracao(s) {
+  if (s === null || s === undefined) return "";
+  if (s < 120) return `${SGE.num(s, 0)} s`;
+  if (s < 7200) return `${SGE.num(s / 60, 0)} min`;
+  if (s < 172800) return `${SGE.num(s / 3600, 1)} h`;
+  return `${SGE.num(s / 86400, 1)} dias`;
+}
+const val = v => (v === null || v === undefined) ? "—" : SGE.num(v, 3);
+const lim = a => `${a.condicao === "abs_abaixo" ? "|x| < " : a.condicao === "abaixo" ? "< " : "> "}${SGE.num(a.limite, 2)}`;
+async function atualizar() {
+  const dados = await SGE.get(`/api/alarmes?dias=${document.getElementById("dias").value}`);
+  document.getElementById("qtd-ativos").textContent = dados.ativos.length ? `(${dados.ativos.length})` : "";
+  document.getElementById("ativos").innerHTML = dados.ativos.map(a => `<tr class="alarme-ativo">
+    <td>${SGE.iconeAtencao(18)}</td><td>${SGE.dataHora(a.inicio)}</td><td class="num">${duracao(a.duracao_s)}</td>
+    <td>${a.dispositivo}</td><td>${a.local || ""}</td><td>${a.descricao}</td><td>${SGE.rotulo(a.grandeza)}</td>
+    <td class="num">${lim(a)}</td><td class="num">${val(a.valor_inicio)}</td>
+    <td class="num">${a.qualidade_atual && a.qualidade_atual !== "ok" ? `<span class="selo aviso">${a.qualidade_atual}</span>` : val(a.valor_atual)}</td></tr>`).join("")
+    || '<tr><td colspan="10" class="vazio">Nenhum alarme ativo.</td></tr>';
+  document.getElementById("historico").innerHTML = dados.historico.map(a => `<tr>
+    <td><span class="selo ok">normalizado</span></td><td>${SGE.dataHora(a.inicio)}</td><td>${SGE.dataHora(a.fim)}</td>
+    <td class="num">${duracao(a.duracao_s)}</td><td>${a.dispositivo}</td><td>${a.descricao}</td><td>${SGE.rotulo(a.grandeza)}</td>
+    <td class="num">${lim(a)}</td><td class="num">${val(a.valor_extremo)}</td><td class="num">${val(a.valor_fim)}</td></tr>`).join("")
+    || '<tr><td colspan="10" class="vazio">Nenhum alarme no período.</td></tr>';
+}
+document.getElementById("dias").addEventListener("change", atualizar);
+atualizar();
+setInterval(atualizar, 5000);
+</script>
+{% endblock %}

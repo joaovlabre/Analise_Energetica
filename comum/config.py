@@ -110,6 +110,25 @@ class Hierarquia(BaseModel):
         raise KeyError(f"linha '{nome}' não está na hierarquia")
 
 
+class RegraAlarme(BaseModel):
+    """Alarme por limite numa grandeza. Vale para todo dispositivo (ou os listados) que tenha a grandeza.
+
+    condicao: abaixo (v < limite), acima (v > limite), abs_abaixo (|v| < limite, ex.: FP indutivo ou capacitivo).
+    Ativa depois de `atraso_s` seguidos violando; normaliza depois de `atraso_s` seguidos além do
+    limite + histerese (abaixo/abs_abaixo: >= limite + histerese; acima: <= limite - histerese).
+    """
+
+    id: str
+    descricao: str
+    grandezas: list[str] = Field(min_length=1)
+    condicao: Literal["abaixo", "acima", "abs_abaixo"]
+    limite: float
+    histerese: float = Field(default=0.0, ge=0)
+    atraso_s: float = Field(default=0.0, ge=0)
+    severidade: Literal["alta", "media", "baixa"] = "media"
+    dispositivos: list[str] | None = None  # None = todos os dispositivos
+
+
 class Banco(BaseModel):
     url: str = "sqlite:///dados/sge.db"  # aceita ${VAR}, lida do ambiente ou do .env do projeto
 
@@ -128,9 +147,17 @@ class Config(BaseModel):
     dispositivos: list[Dispositivo]
     hierarquia: str | None = None  # caminho do hierarquia.yaml (linhas -> medidores)
     diagramas: list[str] = Field(default_factory=list)  # arquivos YAML de diagramas unifilares
+    alarmes: list[RegraAlarme] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _checar(self):
+        ids_alarme = [r.id for r in self.alarmes]
+        if len(set(ids_alarme)) != len(ids_alarme):
+            raise ValueError("ids de alarme duplicados")
+        for r in self.alarmes:
+            for nome in r.dispositivos or []:
+                if nome not in {d.nome for d in self.dispositivos}:
+                    raise ValueError(f"alarme '{r.id}': dispositivo '{nome}' não existe")
         nomes_bar = {b.nome for b in self.barramentos}
         if len(nomes_bar) != len(self.barramentos):
             raise ValueError("nomes de barramento duplicados")

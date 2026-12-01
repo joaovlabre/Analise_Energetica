@@ -105,6 +105,7 @@ Módulos:
 - **api/**: endpoints para a interface e para relatórios.
 - **web/**: telas (painel geral, por vetor, por dispositivo, tendências, alarmes, relatórios).
 - **relatorios/**: geração agendada e sob demanda.
+- **alarmes/**: regras por limite (`alarmes:` no dispositivos.yaml) avaliadas pelo coletor a cada leitura (`alarmes/avaliador.py`, lógica pura com atraso e histerese). Cada ocorrência é uma linha na tabela `alarme` (aberta no início, completada uma vez ao normalizar). API `/api/alarmes` e `/api/alarmes/resumo`; tela Alarmes (ativos + histórico); no unifilar, triângulo de atenção amarelo no ícone do equipamento com alarme ativo. Sem reconhecimento manual (decisão do usuário).
 
 ## 6. Stack
 
@@ -237,5 +238,5 @@ python -m ferramentas.simular_producao --config config/dispositivos.simulador.ya
 5. Integração do dado de produção (CLP/balança/ERP) e KPIs de consumo específico. **Feito:** hierarquia linha → medidores (`hierarquia:` no YAML), painel "Consumo por linha" (kWh, t, kWh/t, perfil de demanda) com dados simulados. **Falta:** origem real da produção e gás/vapor por linha
 6. Vapor, gás e biomassa: medidores, lançamento manual, conversões e custo do vapor em cascata
 7. Ar comprimido e água
-8. Relatórios agendados (diário, mensal) e alarmes
+8. Relatórios agendados (diário, mensal) e alarmes. **Feito:** alarme de FP < 0,92 (indutivo ou capacitivo, |FP|), 60 s de atraso, histerese 0,01, em todos os FP disponíveis; tensão pelo PRODIST Módulo 8, Anexo 8.A, Tabela 5 (380/220 V, REN ANEEL 956/2021): fora da faixa adequada (202–231 V F-N / 350–399 V F-F) = média, faixa crítica (< 191 ou > 233 V / < 331 ou > 403 V) = alta, 60 s de atraso, histerese 1 V. A NBR 5410 não define limites de tensão de fornecimento (só queda de tensão na instalação)
 9. Novos equipamentos (relés, outros medidores)

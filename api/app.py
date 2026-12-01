@@ -8,7 +8,7 @@ from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.engine import Engine
 
 from armazenamento import esquema as E
@@ -236,7 +236,7 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
     @app.post("/api/ao_vivo")
     def ao_vivo(itens: list[dict] = Body(..., embed=True)):
         """Valores atuais de vários dispositivos numa chamada: itens = [{dispositivo_id, grandezas: [...]}]."""
-        V, S = E.valor_atual, E.estado_comunicacao
+        V, S, A = E.valor_atual, E.estado_comunicacao, E.alarme
         saida = {}
         with engine.connect() as con:
             for it in itens[:200]:
@@ -246,16 +246,56 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                     continue
                 est = con.execute(select(S.c.online, S.c.ts_ultima_ok_utc).where(S.c.dispositivo_id == disp_id)).first()
                 linhas = con.execute(select(V).where(V.c.dispositivo_id == disp_id, V.c.grandeza.in_(grandezas))).mappings().all() if grandezas else []
+                ativos = con.execute(
+                    select(A.c.descricao, A.c.grandeza, A.c.severidade, A.c.ts_inicio_utc)
+                    .where(A.c.dispositivo_id == disp_id, A.c.ts_fim_utc.is_(None)).order_by(A.c.ts_inicio_utc)
+                ).mappings().all()
                 saida[str(disp_id)] = dict(
                     online=est.online if est else None,
                     ultima_ok=_iso(est.ts_ultima_ok_utc) if est else None,
                     valores={l["grandeza"]: dict(valor=l["valor"], unidade=l["unidade"], qualidade=l["qualidade"], ts=_iso(l["ts_utc"])) for l in linhas},
+                    alarmes=[dict(descricao=a["descricao"], grandeza=a["grandeza"], severidade=a["severidade"], desde=_iso(a["ts_inicio_utc"])) for a in ativos],
                 )
         return saida
 
     @app.get("/api/alarmes/resumo")
     def alarmes_resumo():
-        return {"alta": 0, "media": 0, "baixa": 0}  # módulo de alarmes ainda não existe
+        A = E.alarme
+        with engine.connect() as con:
+            contagem = dict(con.execute(
+                select(A.c.severidade, func.count()).where(A.c.ts_fim_utc.is_(None)).group_by(A.c.severidade)
+            ).all())
+        return {k: contagem.get(k, 0) for k in ("alta", "media", "baixa")}
+
+    @app.get("/api/alarmes")
+    def lista_alarmes(dias: int = Query(30, gt=0, le=3660), limite: int = Query(500, gt=0, le=5000)):
+        """Ativos (com o valor atual da grandeza) e histórico dos últimos `dias`."""
+        A, D, V = E.alarme, E.dispositivo, E.valor_atual
+        desde = agora_utc() - timedelta(days=dias)
+        base = select(A, D.c.nome, D.c.local).select_from(A.join(D, D.c.id == A.c.dispositivo_id))
+        with engine.connect() as con:
+            ativos = con.execute(base.where(A.c.ts_fim_utc.is_(None)).order_by(A.c.ts_inicio_utc.desc())).mappings().all()
+            historico = con.execute(
+                base.where(A.c.ts_fim_utc.is_not(None), A.c.ts_fim_utc >= desde).order_by(A.c.ts_inicio_utc.desc()).limit(limite)
+            ).mappings().all()
+            atuais = {(l["dispositivo_id"], l["grandeza"]): l for l in con.execute(select(V).where(
+                V.c.grandeza.in_({a["grandeza"] for a in ativos}))).mappings()} if ativos else {}
+
+        def item(a):
+            d = dict(id=a["id"], regra=a["regra"], dispositivo=a["nome"], local=a["local"], grandeza=a["grandeza"],
+                     descricao=a["descricao"], severidade=a["severidade"], condicao=a["condicao"], limite=a["limite"],
+                     inicio=_iso(a["ts_inicio_utc"]), fim=_iso(a["ts_fim_utc"]), valor_inicio=a["valor_inicio"],
+                     valor_fim=a["valor_fim"], valor_extremo=a["valor_extremo"])
+            if a["ts_fim_utc"] is not None:
+                d["duracao_s"] = (a["ts_fim_utc"] - a["ts_inicio_utc"]).total_seconds()
+            else:
+                d["duracao_s"] = (agora_utc() - a["ts_inicio_utc"]).total_seconds()
+                v = atuais.get((a["dispositivo_id"], a["grandeza"]))
+                d["valor_atual"] = v["valor"] if v else None
+                d["qualidade_atual"] = v["qualidade"] if v else None
+            return d
+
+        return dict(ativos=[item(a) for a in ativos], historico=[item(a) for a in historico])
 
     @app.get("/api/usuario")
     def usuario():
@@ -305,6 +345,6 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
 
     @app.get("/alarmes", response_class=HTMLResponse)
     def tela_alarmes(request: Request):
-        return _pagina("em_breve.html", request, "Alarmes", "alarmes", texto="O módulo de alarmes ainda não foi implementado.")
+        return _pagina("alarmes.html", request, "Alarmes", "alarmes")
 
     return app

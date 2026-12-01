@@ -197,25 +197,44 @@ function equipamento(g, m, xCentro, ym, papel = "medidor") {
     lateral.appendChild(el("text", { x: 10, y: 40, class: "valor-lateral" }, ["—"]));
   }
   gm.appendChild(lateral);
+  // triângulo de atenção no canto superior direito do ícone (visível com alarme ativo: classe com-alarme)
+  const A = SGE.ATENCAO, tamAt = 26;
+  const atencao = el("g", { class: "atencao", transform: `translate(${tam.largura - tamAt / 2} ${-tamAt / 2 - 4}) scale(${tamAt / 24})` });
+  atencao.appendChild(el("path", { d: A.triangulo, fill: "#FFD400", stroke: "#000", "stroke-width": 1.6, "stroke-linejoin": "round" }));
+  atencao.appendChild(el("rect", { ...A.barra, fill: "#000" }));
+  atencao.appendChild(el("circle", { ...A.ponto, fill: "#000" }));
+  const tituloAtencao = el("title", {}, ["Alarme ativo"]);
+  atencao.appendChild(tituloAtencao);
+  gm.appendChild(atencao);
   gm.setAttribute("tabindex", "0");
   gm.setAttribute("role", "button");
   gm.addEventListener("click", () => abrirDetalhe(m, papel));
   gm.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); abrirDetalhe(m, papel); } });
   g.appendChild(gm);
-  return { m, gm, lateral, dica, celulas };
+  return { m, gm, lateral, dica, celulas, tituloAtencao };
+}
+
+// Mostra o triângulo de atenção quando o dispositivo tem alarme ativo; devolve o texto dos alarmes para a dica.
+function atualizarAtencao(gm, tituloAtencao, est) {
+  const alarmes = (est && est.alarmes) || [];
+  gm.classList.toggle("com-alarme", alarmes.length > 0);
+  const linhas = alarmes.map(a => `⚠ ${a.descricao} · ${SGE.rotulo(a.grandeza)} (desde ${SGE.dataHora(a.desde)})`);
+  tituloAtencao.textContent = linhas.length ? `${linhas.length} alarme(s) ativo(s)\n${linhas.join("\n")}` : "";
+  return linhas.length ? "\n" + linhas.join("\n") : "";
 }
 
 // grandezas que o diagrama pede ao vivo para um equipamento
 const grandezasDe = m => (m.fases && m.fases.length) ? m.fases.flatMap(l => l.grandezas) : [m.grandeza];
 
 function atualizarMedidores(medidores, vivo) {
-  for (const { m, gm, lateral, dica, celulas } of medidores) {
+  for (const { m, gm, lateral, dica, celulas, tituloAtencao } of medidores) {
     const est = vivo[String(m.dispositivo_id)];
     const online = est ? est.online : null;
     gm.classList.toggle("online", online === true);
     gm.classList.toggle("offline", online === false);
     gm.classList.toggle("sem-dados", online === null || online === undefined);
-    if (celulas.length) { atualizarTabelaFases(m, gm, celulas, dica, est, online); continue; }
+    const textoAlarmes = atualizarAtencao(gm, tituloAtencao, est);
+    if (celulas.length) { atualizarTabelaFases(m, gm, celulas, dica, est, online, textoAlarmes); continue; }
     const lido = est && est.valores[m.grandeza];
     const ruim = lido && lido.qualidade !== "ok";
     gm.classList.toggle("qualidade-ruim", !!ruim);
@@ -228,11 +247,11 @@ function atualizarMedidores(medidores, vivo) {
     const estado = online === false ? "sem comunicação" : (ruim ? `qualidade: ${lido.qualidade}` : (lido ? SGE.dataHora(lido.ts).split(" ")[1] || "" : "sem leitura"));
     gm.querySelector(".estado").textContent = estado;
     lateral.querySelector(".valor-lateral").textContent = `${txt} ${unid}`.trim();
-    dica.textContent = `${m.dispositivo} · ${SGE.rotulo(m.grandeza)}: ${txt} ${unid}` + (lido ? ` · lido em ${SGE.dataHora(lido.ts)}` : "") + "\nClique para abrir a tela do equipamento";
+    dica.textContent = `${m.dispositivo} · ${SGE.rotulo(m.grandeza)}: ${txt} ${unid}` + (lido ? ` · lido em ${SGE.dataHora(lido.ts)}` : "") + textoAlarmes + "\nClique para abrir a tela do equipamento";
   }
 }
 
-function atualizarTabelaFases(m, gm, celulas, dica, est, online) {
+function atualizarTabelaFases(m, gm, celulas, dica, est, online, textoAlarmes = "") {
   let maisRecente = null, algumRuim = false;
   const linhasDica = [];
   for (const c of celulas) {
@@ -248,7 +267,7 @@ function atualizarTabelaFases(m, gm, celulas, dica, est, online) {
   gm.classList.toggle("qualidade-ruim", algumRuim);
   gm.querySelector(".estado").textContent = online === false ? "sem comunicação"
     : (algumRuim ? "qualidade: verificar" : (maisRecente ? SGE.dataHora(maisRecente).split(" ")[1] || "" : "sem leitura"));
-  dica.textContent = `${m.dispositivo}\n${linhasDica.join("\n")}` + (maisRecente ? `\nlido em ${SGE.dataHora(maisRecente)}` : "") + "\nClique para abrir a tela do equipamento";
+  dica.textContent = `${m.dispositivo}\n${linhasDica.join("\n")}` + (maisRecente ? `\nlido em ${SGE.dataHora(maisRecente)}` : "") + textoAlarmes + "\nClique para abrir a tela do equipamento";
 }
 
 // ---------------------------------------------------------------- telas do medidor (medidor.js) e do filtro (filtro.js)
