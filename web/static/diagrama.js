@@ -192,10 +192,6 @@ function desenharUnifilar(svg, d) {
       g.appendChild(el("circle", { cx, cy: 304, r: 3.5, class: "no" }));
       g.appendChild(el("line", { x1: cx, y1: 304, x2: xb, y2: 304, class: "linha-bt" }));
       g.appendChild(el("line", { x1: xb, y1: 304, x2: xb, y2: 326, class: "linha-bt" }));
-      // símbolo do capacitor (duas placas)
-      g.appendChild(el("line", { x1: xb - 13, y1: 326, x2: xb + 13, y2: 326, class: "linha-bt" }));
-      g.appendChild(el("line", { x1: xb - 13, y1: 333, x2: xb + 13, y2: 333, class: "linha-bt" }));
-      g.appendChild(el("line", { x1: xb, y1: 333, x2: xb, y2: 340, class: "linha-bt" }));
       const pot = b.potencia_kvar ? `${kv(b.potencia_kvar)} kvar` : "potência a definir";
       g.appendChild(texto(xb + 20, 326, "Banco de capacitores", { class: "rotulo pequeno" }));
       g.appendChild(texto(xb + 20, 339, [pot, b.estagios ? `${b.estagios} estágios` : null].filter(Boolean).join(" · "),
