@@ -23,7 +23,7 @@ class LinhaFases(BaseModel):
 
 class MedidorDiagrama(BaseModel):
     dispositivo: str  # nome do dispositivo em dispositivos.yaml
-    icone: Literal["schneider_em3261", "weg_mmw02", "schneider_apf", "generico"] = "generico"
+    icone: Literal["schneider_em3261", "weg_mmw02", "schneider_apf", "schneider_vpl12", "generico"] = "generico"
     grandeza: str = "potencia_ativa_total"
     unidade_exibicao: str | None = None  # ex.: W (converte de kW só na tela); o valor fica sempre ao lado do ícone
     # se preenchida, a caixa ao lado do ícone mostra uma tabela A/B/C (fonte menor) em vez do valor único
@@ -33,6 +33,13 @@ class MedidorDiagrama(BaseModel):
 class FiltroDiagrama(MedidorDiagrama):
     # true = o filtro usa o mesmo TC do medidor do trafo (secundário em série nos dois aparelhos)
     tc_do_medidor: bool = False
+
+
+class BancoCapacitoresDiagrama(MedidorDiagrama):
+    """Banco de capacitores automático no secundário, com o controlador de FP como equipamento do diagrama."""
+    fase_tc: Literal["A", "B", "C"] = "A"  # o controlador mede a corrente de uma fase só (TC próprio)
+    estagios: int | None = None  # saídas do controlador (VL12 = 12)
+    potencia_kvar: float | None = None  # potência total do banco; nulo = "a definir"
 
 
 class Transformador(BaseModel):
@@ -48,6 +55,7 @@ class Transformador(BaseModel):
     medidor: MedidorDiagrama | None = None
     # filtro ativo de harmônicos (ou outro equipamento em derivação) ligado no secundário
     filtro: FiltroDiagrama | None = None
+    banco_capacitores: BancoCapacitoresDiagrama | None = None
 
 
 class Barra(BaseModel):
@@ -71,7 +79,7 @@ def carregar_diagramas(cfg: Config) -> list[Diagrama]:
         with Path(caminho).open(encoding="utf-8") as f:
             d = Diagrama.model_validate(yaml.safe_load(f))
         for t in d.transformadores:
-            for papel, eq in (("medidor", t.medidor), ("filtro", t.filtro)):
+            for papel, eq in (("medidor", t.medidor), ("filtro", t.filtro), ("banco_capacitores", t.banco_capacitores)):
                 if eq and eq.dispositivo not in nomes:
                     raise ValueError(f"diagrama '{d.slug}': {t.nome} usa o {papel} '{eq.dispositivo}', que não está em dispositivos")
             if t.filtro and t.filtro.tc_do_medidor and not t.medidor:

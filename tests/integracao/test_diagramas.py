@@ -39,14 +39,20 @@ def test_unifilar_geral(cliente):
     c, ids, cfg = cliente
     assert [d["slug"] for d in c.get("/api/diagramas").json()] == ["unifilar-geral"]
     d = c.get("/api/diagramas/unifilar-geral").json()
-    assert d["barra"]["tensao_kv"] == 13.8 and len(d["transformadores"]) == 5
+    assert d["barra"]["tensao_kv"] == 13.8 and len(d["transformadores"]) == 6
     tr = {t["nome"]: t for t in d["transformadores"]}
-    assert [t["potencia_kva"] for t in d["transformadores"]] == [75, 112.5, 500, 1000, 1000]  # tabela da planta
+    assert [t["potencia_kva"] for t in d["transformadores"]] == [75, 112.5, 500, 1000, 1000, 1000]  # tabela da planta + TR-06
     assert tr["TR-03"]["medidor"]["dispositivo_id"] == ids["SIM_SCH_EM3261"] and tr["TR-03"]["impedancia_pct"] == 4.65
     assert tr["TR-04"]["medidor"]["dispositivo_id"] == ids["SIM_WEG_MMW02"] and tr["TR-04"]["impedancia_pct"] == 5.44
     assert tr["TR-03"]["filtro"]["dispositivo_id"] == ids["SIM_SCH_APF"] and tr["TR-03"]["filtro"]["icone"] == "schneider_apf"
     assert tr["TR-04"]["filtro"] is None
     assert tr["TR-05"]["medidor"] is None and tr["TR-05"]["ligacao"] == "Dyn1"
+    assert tr["TR-02"]["area"] == "Compressores"
+    banco = tr["TR-05"]["banco_capacitores"]
+    assert banco["dispositivo_id"] == ids["SIM_SCH_VPL12"] and banco["icone"] == "schneider_vpl12"
+    assert banco["fase_tc"] == "A" and banco["estagios"] == 12 and banco["potencia_kvar"] is None
+    assert tr["TR-03"]["banco_capacitores"] is None
+    assert tr["TR-06"]["tensao_secundaria_kv"] is None and tr["TR-06"]["medidor"] is None  # placa a definir
     assert c.get("/api/diagramas/nao-existe").status_code == 404
     for pagina in ("/diagramas", "/diagramas/unifilar-geral"):
         r = c.get(pagina)
@@ -74,6 +80,9 @@ def test_diagrama_com_medidor_desconhecido_e_recusado(cliente, tmp_path):
     arq.write_text("slug: x\nnome: X\nbarra: {nome: B}\ntransformadores:\n  - nome: T\n    filtro: {dispositivo: NAO_EXISTE}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="filtro"):
         carregar_diagramas(cfg)
+    arq.write_text("slug: x\nnome: X\nbarra: {nome: B}\ntransformadores:\n  - nome: T\n    banco_capacitores: {dispositivo: NAO_EXISTE}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="banco_capacitores"):
+        carregar_diagramas(cfg)
 
 
 def test_detalhe_do_medidor(cliente):
@@ -96,7 +105,7 @@ def test_filtro_com_tc_do_medidor(cliente):
     med = c.get(f"/api/dispositivos/{ids['SIM_SCH_EM3261']}/detalhe").json()
     assert med["tela"] == "medidor" and med["filtro"] is None
     telas = {x["nome"]: x["tela"] for x in c.get("/api/dispositivos").json()}
-    assert telas == {"SIM_SCH_APF": "filtro", "SIM_SCH_EM3261": "medidor", "SIM_WEG_MMW02": "medidor"}
+    assert telas == {"SIM_SCH_APF": "filtro", "SIM_SCH_EM3261": "medidor", "SIM_WEG_MMW02": "medidor", "SIM_SCH_VPL12": "medidor"}
 
 
 def test_tc_do_medidor_sem_medidor_e_recusado(cliente, tmp_path):

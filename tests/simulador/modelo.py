@@ -69,6 +69,9 @@ class EstadoEletrico:
         v = self._valor_filtro(g, i)
         if v is not None:
             return v
+        v = self._valor_controlador_fp(g, vff)
+        if v is not None:
+            return v
         if g in ("tensao_an", "tensao_bn", "tensao_cn", "tensao_fn_media"):
             return self.tensao_fn * self._r()
         if g in ("tensao_ab", "tensao_bc", "tensao_ca", "tensao_ff_media"):
@@ -174,6 +177,34 @@ class EstadoEletrico:
             return 0.0
         return None
 
+
+    def _valor_controlador_fp(self, g: str, vff: float) -> float | None:
+        """Grandezas próprias do controlador de FP (VarPlus Logic VL12): tensão única, estágios e máscaras de bits."""
+        if g == "tensao_ff" or g == "tensao_nominal_ff":
+            return vff * (1.0 if g == "tensao_nominal_ff" else self._r())
+        if g == "tensao_fn":
+            return self.tensao_fn * self._r()
+        if g == "tan_phi":
+            return math.tan(math.acos(self.fp))
+        if g == "potencia_reativa_faltante":
+            return 4.0 * self._r()
+        if g == "sobrecarga_corrente_capacitor":
+            return 104.0 * self._r()
+        if g.startswith("harmonica_tensao_"):
+            return 1.2 * self._r()
+        if g == "reles_estado":
+            return float(0b0000_0000_0111_1111)  # estágios 1 a 7 ligados
+        if g.startswith("potencia_estagio"):
+            return 25.0  # kvar
+        if g.startswith("manobras_estagio"):
+            return 1500.0
+        if g in ("estagios_fixos", "estagios_fixos_ligados", "estagios_defeituosos", "alarmes_ativos", "potencia_reativa_offset"):
+            return 0.0
+        if g == "identificador_produto":
+            return 17171.0  # VL12
+        if g in ("relacao_tp", "fp_alvo_2"):
+            return 1.0
+        return None
 
 def gerar_registros(pontos: list[Ponto], estado: EstadoEletrico) -> dict[int, dict[int, int]]:
     """Gera {funcao: {endereco_protocolo: registrador}} para todos os pontos do mapa."""

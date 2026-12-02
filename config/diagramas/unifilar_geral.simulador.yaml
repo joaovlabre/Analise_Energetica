@@ -19,6 +19,7 @@ transformadores:
     ligacao: Dyn1
     corrente_nominal_primaria_a: 3.14
   - nome: TR-02
+    area: Compressores           # trafo da linha de Compressores
     potencia_kva: 112.5
     tensao_primaria_kv: 13.8
     tensao_secundaria_kv: 0.38
@@ -72,3 +73,14 @@ transformadores:
     impedancia_pct: 4.83
     ligacao: Dyn1
     corrente_nominal_primaria_a: 41.84
+    banco_capacitores:           # banco automático; controlador Schneider VarPlus Logic VL12 (VPL12N), 12 saídas
+      dispositivo: SIM_SCH_VPL12
+      icone: schneider_vpl12
+      grandeza: fp_total         # FP visto pelo controlador (P/S, trifásico simétrico a partir de 1 TC)
+      fase_tc: A                 # TC do controlador na fase A (L1), conforme o manual
+      estagios: 12
+      potencia_kvar: null        # a definir: potência total do banco
+  - nome: TR-06
+    potencia_kva: 1000
+    tensao_primaria_kv: 13.8     # ligado à barra geral de 13,8 kV
+    # a definir (placa do trafo): tensão secundária, impedância, ligação e In primária

@@ -6,8 +6,9 @@ Exemplos:
   python -m tests.simulador --queda-medidor 2:60:30      # medidor ID 2 fora por 30 s (gateway responde 0B)
   python -m tests.simulador --escravo 1:config/mapas/weg_mmw02.csv --estrito
 
-Padrão: simula um GATEWAY RS485/TCP em 127.0.0.1:5020 (Modbus TCP) com dois medidores em série
-atrás dele: ID 1 = WEG MMW02, ID 2 = Schneider EM3261.
+Padrão: simula um GATEWAY RS485/TCP em 127.0.0.1:5020 (Modbus TCP) com quatro aparelhos em série
+atrás dele: ID 1 = WEG MMW02, ID 2 = Schneider EM3261, ID 3 = filtro EasyLogic APF,
+ID 4 = controlador de FP VarPlus Logic VL12.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ PADRAO = [
     f"1:{RAIZ / 'config/mapas/weg_mmw02.csv'}",
     f"2:{RAIZ / 'config/mapas/schneider_gologic_em3261.csv'}",
     f"3:{RAIZ / 'config/mapas/schneider_easylogic_apf.csv'}",
+    f"4:{RAIZ / 'config/mapas/schneider_varplus_logic_vl12.csv'}",
 ]
 
 

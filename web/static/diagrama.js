@@ -72,6 +72,30 @@ const ICONES = {
     for (let i = 0; i < 6; i++) g.appendChild(el("rect", { x: 14, y: 80 + i * 5.5, width: 56, height: 2.2, rx: 1, fill: "#b9c1c6" }));
     return { largura: 84, altura: 116 };
   },
+  // Schneider PowerLogic / VarPlus Logic VL12 (controlador de FP, 144 x 144 mm): moldura quadrada cinza-grafite,
+  // painel frontal mais escuro, indicador verde de comunicação no canto, visor LCD e teclas ESC, setas em losango e OK.
+  schneider_vpl12(g) {
+    g.appendChild(el("rect", { x: 0, y: 0, width: 104, height: 104, rx: 6, fill: "#4a4f54", stroke: "#2c3034", "stroke-width": 1.5 }));
+    g.appendChild(el("rect", { x: 8, y: 8, width: 88, height: 88, rx: 3, fill: "#33373b", stroke: "#25292c", "stroke-width": 1 }));
+    g.appendChild(texto(15, 21, "PFC", { "font-size": 6, fill: "#c9cdd1", "font-weight": 600 }));
+    // indicador de comunicação (setas em quadrado verde)
+    g.appendChild(el("rect", { x: 75, y: 13, width: 14, height: 11, rx: 2, fill: "#00A651", class: "led" }));
+    g.appendChild(el("path", { d: "M 78 17 L 86 17 M 84 15 L 86 17 L 84 19 M 86 21 L 78 21 M 80 19 L 78 21 L 80 23", stroke: "#fff", "stroke-width": 1, fill: "none" }));
+    g.appendChild(texto(22, 38, "VL12", { "font-size": 5.5, fill: "#c9cdd1" }));
+    // visor LCD: FP e barra de estágios
+    g.appendChild(el("rect", { x: 22, y: 41, width: 60, height: 22, rx: 1.5, fill: "#9fb3a3", stroke: "#1b1e21", "stroke-width": 1.2 }));
+    g.appendChild(texto(27, 53, "0.92", { "font-size": 8, fill: "#24302a", "font-weight": 600 }));
+    for (let k = 0; k < 12; k++) g.appendChild(el("rect", { x: 26 + k * 4.4, y: 57, width: 3, height: 3, fill: "#24302a", opacity: k < 7 ? 0.85 : 0.25 }));
+    // teclado: ESC, setas em losango e OK
+    const cx = 52, cy = 80;
+    g.appendChild(el("path", { d: `M ${cx} ${cy - 9} L ${cx + 6} ${cy - 3} L ${cx - 6} ${cy - 3} Z`, fill: "#1f2225" }));
+    g.appendChild(el("path", { d: `M ${cx} ${cy + 9} L ${cx + 6} ${cy + 3} L ${cx - 6} ${cy + 3} Z`, fill: "#1f2225" }));
+    g.appendChild(el("path", { d: `M ${cx - 16} ${cy} L ${cx - 9} ${cy - 6} L ${cx - 9} ${cy + 6} Z`, fill: "#1f2225" }));
+    g.appendChild(el("path", { d: `M ${cx + 16} ${cy} L ${cx + 9} ${cy - 6} L ${cx + 9} ${cy + 6} Z`, fill: "#1f2225" }));
+    g.appendChild(texto(cx - 30, cy - 5, "ESC", { "font-size": 4, fill: "#c9cdd1" }));
+    g.appendChild(texto(cx + 22, cy - 5, "OK", { "font-size": 4, fill: "#c9cdd1" }));
+    return { largura: 104, altura: 104 };
+  },
   generico(g) {
     g.appendChild(el("rect", { x: 0, y: 0, width: 90, height: 90, rx: 6, fill: "#eceff1", stroke: "#90a4ae" }));
     g.appendChild(el("rect", { x: 10, y: 14, width: 70, height: 30, rx: 2, fill: "#cfd8dc" }));
@@ -84,13 +108,14 @@ const ICONES = {
 function desenharUnifilar(svg, d) {
   const n = d.transformadores.length;
   const passo = 260, x0 = 210, yBarra = 120, extraFiltro = 330, xFiltro = 250;
-  // trafo com filtro ativo ganha uma coluna a mais à direita (derivação no secundário)
+  // trafo com filtro ativo e/ou banco de capacitores ganha uma coluna a mais à direita para cada derivação
+  const extra = t => (t.filtro ? extraFiltro : 0) + (t.banco_capacitores ? extraFiltro : 0);
   const xs = [];
   let xAtual = x0;
-  d.transformadores.forEach(t => { xs.push(xAtual); xAtual += passo + (t.filtro ? extraFiltro : 0); });
+  d.transformadores.forEach(t => { xs.push(xAtual); xAtual += passo + extra(t); });
   const ultimo = d.transformadores[n - 1];
   const xUltimo = n ? xs[n - 1] : x0;
-  const largura = xUltimo + 230 + (ultimo && ultimo.filtro ? extraFiltro : 0);
+  const largura = xUltimo + 230 + (ultimo ? extra(ultimo) : 0);
   const altura = 520;
   svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
   svg.innerHTML = "";
@@ -158,6 +183,31 @@ function desenharUnifilar(svg, d) {
         g.appendChild(texto(xf + 8, 300, "Filtro ativo", { class: "rotulo pequeno" }));
       }
       medidores.push(equipamento(g, t.filtro, xf, 352, "filtro"));
+    }
+    if (t.banco_capacitores) {
+      // banco de capacitores em derivação no secundário; o controlador de FP mede a corrente de uma fase (TC próprio)
+      const b = t.banco_capacitores;
+      const xb = cx + xFiltro + (t.filtro ? extraFiltro : 0);
+      const yTc = t.medidor ? 280 : 292;  // com medidor no trafo, o TC do controlador fica acima do TC do medidor
+      g.appendChild(el("circle", { cx, cy: 304, r: 3.5, class: "no" }));
+      g.appendChild(el("line", { x1: cx, y1: 304, x2: xb, y2: 304, class: "linha-bt" }));
+      g.appendChild(el("line", { x1: xb, y1: 304, x2: xb, y2: 326, class: "linha-bt" }));
+      // símbolo do capacitor (duas placas)
+      g.appendChild(el("line", { x1: xb - 13, y1: 326, x2: xb + 13, y2: 326, class: "linha-bt" }));
+      g.appendChild(el("line", { x1: xb - 13, y1: 333, x2: xb + 13, y2: 333, class: "linha-bt" }));
+      g.appendChild(el("line", { x1: xb, y1: 333, x2: xb, y2: 340, class: "linha-bt" }));
+      const pot = b.potencia_kvar ? `${kv(b.potencia_kvar)} kvar` : "potência a definir";
+      g.appendChild(texto(xb + 20, 326, "Banco de capacitores", { class: "rotulo pequeno" }));
+      g.appendChild(texto(xb + 20, 339, [pot, b.estagios ? `${b.estagios} estágios` : null].filter(Boolean).join(" · "),
+        { class: b.potencia_kvar ? "rotulo pequeno" : "rotulo pequeno indefinido" }));
+      // TC do controlador na fase indicada e ligação tracejada até ele
+      const xm = xb - 70;
+      g.appendChild(el("circle", { cx, cy: yTc, r: 7, class: "tc" }));
+      const lig = el("path", { d: `M ${cx + 7} ${yTc} L ${xm} ${yTc} L ${xm} 347`, class: "ligacao-medicao", fill: "none" });
+      lig.appendChild(el("title", {}, [`TC na fase ${b.fase_tc}: corrente medida pelo ${b.dispositivo}`]));
+      g.appendChild(lig);
+      g.appendChild(texto(cx + 14, yTc - 6, `TC fase ${b.fase_tc}`, { class: "rotulo pequeno" }));
+      medidores.push(equipamento(g, b, xm, 352, "banco_capacitores"));
     }
     svg.appendChild(g);
   });

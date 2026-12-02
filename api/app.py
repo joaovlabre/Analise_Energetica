@@ -240,7 +240,7 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             ids = dict(con.execute(select(E.dispositivo.c.nome, E.dispositivo.c.id)).all())
         dados = d.model_dump()
         for t in dados["transformadores"]:
-            for papel in ("medidor", "filtro"):
+            for papel in ("medidor", "filtro", "banco_capacitores"):
                 if t[papel]:
                     t[papel]["dispositivo_id"] = ids.get(t[papel]["dispositivo"])
         return dados

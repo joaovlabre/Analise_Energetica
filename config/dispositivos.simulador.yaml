@@ -65,6 +65,13 @@ dispositivos:
     mapa: config/mapas/schneider_easylogic_apf.csv
     grupos: [instantaneo, energia, demanda, qualidade, status, config]   # config: relação do TC (conferência do TC compartilhado)
     local: Simulado (filtro ativo no TR-03)
+  - nome: SIM_SCH_VPL12
+    modelo: Schneider VarPlus Logic VL12
+    barramento: simulador
+    endereco_modbus: 4
+    mapa: config/mapas/schneider_varplus_logic_vl12.csv
+    grupos: [instantaneo, qualidade, status, config]
+    local: Simulado (banco de capacitores no TR-05)
 
 # Alarmes por limite: valem para todo dispositivo que tenha a grandeza (ou só os de `dispositivos:`).
 # condicao abs_abaixo = |valor| < limite (pega FP indutivo e capacitivo). Ativa após `atraso_s` seguidos
