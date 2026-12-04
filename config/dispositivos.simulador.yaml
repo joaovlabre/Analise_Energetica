@@ -3,6 +3,7 @@ banco:
   url: sqlite:///dados/sge_simulador.db
 
 hierarquia: config/hierarquia.simulador.yaml   # linhas de produção -> medidores
+tarifas: config/tarifas.exemplo.yaml             # postos tarifários (ponta) e FP de referência
 diagramas:                                     # unifilares exibidos em Diagramas
   - config/diagramas/unifilar_geral.simulador.yaml
 
@@ -44,6 +45,13 @@ barramentos:
     retentativas: 1
     pausa_entre_pedidos_ms: 0
 
+  - nome: simulador_tr06        # "gateway" do CCM Peletizado (TR-06): segunda conexão TCP com o mesmo simulador
+    tipo: tcp
+    host: 127.0.0.1
+    porta_tcp: 5020
+    timeout_s: 0.5
+    retentativas: 1
+    pausa_entre_pedidos_ms: 0
 dispositivos:
   - nome: SIM_WEG_MMW02
     modelo: WEG MMW02
@@ -91,6 +99,13 @@ dispositivos:
     endereco_modbus: 7
     mapa: config/mapas/weg_mmw02.csv
     local: Simulado (TR-05 · CCM2)
+  - nome: SIM_WAGO_TR06
+    modelo: WAGO 2857-570/024-005
+    barramento: simulador_tr06
+    endereco_modbus: 8
+    mapa: config/mapas/wago_2857_570_024_005.csv
+    grupos: [instantaneo, energia, qualidade, status, config]
+    local: Simulado (TR-06 · CCM Peletizado)
 
 # Alarmes por limite: valem para todo dispositivo que tenha a grandeza (ou só os de `dispositivos:`).
 # condicao abs_abaixo = |valor| < limite (pega FP indutivo e capacitivo). Ativa após `atraso_s` seguidos

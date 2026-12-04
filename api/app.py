@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import and_, func, select
@@ -13,10 +13,12 @@ from sqlalchemy.engine import Engine
 
 from armazenamento import esquema as E
 from armazenamento.esquema import criar_engine, criar_tabelas
-from api import consumo_linha, rateio
+from api import consumo_linha, exportacao, rateio
+from calculo import demanda_energia as demanda_energia_calc
 from comum.config import Config, carregar_hierarquia, carregar_tarifas
 from comum.diagramas import carregar_diagramas
 from comum.periodo import TIPOS as TIPOS_PERIODO, resolver_periodo
+from coletor.mapa import carregar_mapa
 from comum.tempo import FUSO_EXIBICAO, agora_utc, para_local, para_utc_ingenuo
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -35,6 +37,9 @@ DESTAQUES = [
     "energia_ativa_importada",
     "energia_reativa_importada",
 ]
+
+# exportação para Excel: teto do período (mesmo da /api/tendencia); 1 leitura/min = ~132 mil linhas por aba
+MAX_DIAS_EXPORTACAO = 92
 
 
 # Painéis montados em código (fase atual: sem edição pelo usuário)
@@ -139,6 +144,8 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                 if u:
                     demanda[g] = dict(inicio=_iso(u.ts_inicio_utc), valor=u.consumo * 60 / u.intervalo_min,
                                       unidade={"kWh": "kW", "kvarh": "kvar"}.get(u.unidade, u.unidade + "/h"), qualidade=u.qualidade)
+            grandezas_disp = set(con.execute(select(E.ponto.c.grandeza).where(E.ponto.c.dispositivo_id == dispositivo_id)).scalars())
+            ativos = con.execute(select(E.alarme).where(E.alarme.c.dispositivo_id == dispositivo_id, E.alarme.c.ts_fim_utc.is_(None))).mappings().all()
             filtro = filtros.get(d["nome"])
             if filtro:
                 filtro = dict(filtro)
@@ -157,9 +164,77 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             estado=dict(online=s["online"], ultima_ok=_iso(s["ts_ultima_ok_utc"]), atualizado=_iso(s["ts_atualizacao_utc"]),
                         pedidos_ok=s["pedidos_ok"], pedidos_falha=s["pedidos_falha"], ultimo_erro=s["ultimo_erro"]) if s else None,
             demanda_calculada=demanda,
+            regras_alarme=[
+                dict(id=r.id, descricao=r.descricao, severidade=r.severidade, condicao=r.condicao, limite=r.limite, histerese=r.histerese,
+                     atraso_s=r.atraso_s, grandezas=[g for g in r.grandezas if g in grandezas_disp],
+                     ativas=[dict(grandeza=a["grandeza"], desde=_iso(a["ts_inicio_utc"])) for a in ativos if a["regra"] == r.id])
+                for r in cfg.alarmes
+                if (r.dispositivos is None or d["nome"] in r.dispositivos) and grandezas_disp.intersection(r.grandezas)
+            ],
             tela=_tela(d["nome"]), filtro=filtro, controlador=controladores.get(d["nome"]),
             hora_servidor=_iso(agora_utc()),
         )
+
+    @app.get("/api/dispositivos/{dispositivo_id}/demanda_energia")
+    def demanda_energia(dispositivo_id: int, periodo: str = "dia", data: date | None = None):
+        """Demanda (15 min) e energia por posto tarifário no dia ou no mês de `data` (horário local; padrão = hoje)."""
+        if periodo not in ("dia", "mes"):
+            raise HTTPException(422, "período deve ser 'dia' ou 'mes'")
+        EI = E.energia_intervalo
+        dia = data or para_local(agora_utc()).date()
+        ini, fim = demanda_energia_calc.limites_periodo(periodo, dia)
+        ini_utc, fim_utc = (para_utc_ingenuo(datetime.combine(x, datetime.min.time(), tzinfo=FUSO_EXIBICAO)) for x in (ini, fim))
+        series = {}
+        with engine.connect() as con:
+            if con.execute(select(E.dispositivo.c.id).where(E.dispositivo.c.id == dispositivo_id)).first() is None:
+                raise HTTPException(404, "dispositivo não encontrado")
+            for g in ("energia_ativa_importada", "energia_reativa_importada"):
+                linhas = con.execute(select(EI.c.ts_inicio_utc, EI.c.intervalo_min, EI.c.consumo, EI.c.qualidade).where(
+                    EI.c.dispositivo_id == dispositivo_id, EI.c.grandeza == g,
+                    EI.c.ts_inicio_utc >= ini_utc, EI.c.ts_inicio_utc < fim_utc).order_by(EI.c.ts_inicio_utc)).all()
+                series[g] = [demanda_energia_calc.Intervalo(l.ts_inicio_utc, l.intervalo_min, l.consumo, l.qualidade) for l in linhas]
+        tarifas = carregar_tarifas(cfg)
+        r = demanda_energia_calc.calcular(series["energia_ativa_importada"], series["energia_reativa_importada"], tarifas.postos,
+                                          tarifas.fp_referencia, periodo, ini)
+        p = tarifas.postos
+        r["postos"] = dict(ponta_inicio=p.ponta_inicio.strftime("%H:%M"), ponta_fim=p.ponta_fim.strftime("%H:%M"), dias_semana=p.dias_semana) if p else None
+        return r
+
+    @app.get("/api/dispositivos/{dispositivo_id}/exportar")
+    def exportar(dispositivo_id: int, inicio: date, fim: date, grandezas: list[str] = Query(default=[])):
+        """Histórico das grandezas escolhidas no período (datas locais, fim inclusive) em .xlsx, uma aba por grandeza."""
+        if not grandezas:
+            raise HTTPException(422, "escolha ao menos uma grandeza")
+        if fim < inicio:
+            raise HTTPException(422, "a data final é anterior à inicial")
+        if (fim - inicio).days + 1 > MAX_DIAS_EXPORTACAO:
+            raise HTTPException(422, f"período máximo: {MAX_DIAS_EXPORTACAO} dias")
+        ini_utc, fim_utc = resolver_periodo("personalizado", agora_utc(), inicio, fim)
+        L, P, D = E.leitura, E.ponto, E.dispositivo
+        with engine.connect() as con:
+            d = con.execute(select(D).where(D.c.id == dispositivo_id)).mappings().first()
+            if d is None:
+                raise HTTPException(404, "dispositivo não encontrado")
+            pontos = {r.grandeza: r for r in con.execute(select(P.c.id, P.c.grandeza, P.c.unidade).where(P.c.dispositivo_id == dispositivo_id))}
+            faltam = [g for g in grandezas if g not in pontos]
+            if faltam:
+                raise HTTPException(422, f"grandeza(s) que este equipamento não tem: {', '.join(faltam)}")
+            descricoes = {}
+            if d["mapa"]:
+                try:
+                    descricoes = {p.grandeza: p.descricao for p in carregar_mapa(d["mapa"])}
+                except Exception:  # mapa ausente ou inválido: fica o nome canônico
+                    descricoes = {}
+            series = []
+            for g in dict.fromkeys(grandezas):  # sem repetir, na ordem escolhida
+                linhas = con.execute(select(L.c.ts_utc, L.c.valor, L.c.qualidade).where(
+                    L.c.ponto_id == pontos[g].id, L.c.ts_utc >= ini_utc, L.c.ts_utc < fim_utc).order_by(L.c.ts_utc)).all()
+                series.append(exportacao.Serie(g, descricoes.get(g, ""), pontos[g].unidade or "", [tuple(l) for l in linhas]))
+        titulo = " · ".join(x for x in (d["nome"], d["modelo"], d["local"]) if x)
+        conteudo = exportacao.gerar_planilha(titulo, series, inicio, fim)
+        nome = exportacao.nome_arquivo(d["nome"], inicio, fim)
+        return Response(conteudo, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                        headers={"Content-Disposition": f'attachment; filename="{nome}"'})
 
     @app.get("/api/grandezas")
     def grandezas(dispositivo_id: int):

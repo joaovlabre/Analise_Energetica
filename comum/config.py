@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import date
+from datetime import date, datetime, time
 from pathlib import Path
 from typing import Literal
 
@@ -138,8 +138,34 @@ class PrecoEnergia(BaseModel):
     fonte: str | None = None
 
 
+class PostosTarifarios(BaseModel):
+    """Horário de ponta (horário local). Fora dele, e em fins de semana e feriados, é fora de ponta."""
+
+    ponta_inicio: time
+    ponta_fim: time
+    dias_semana: list[int] = Field(default_factory=lambda: [0, 1, 2, 3, 4])  # 0 = segunda ... 6 = domingo
+    feriados: list[date] = Field(default_factory=list)  # dias sem horário de ponta
+    fonte: str | None = None
+
+    @model_validator(mode="after")
+    def _ordem(self):
+        if self.ponta_fim <= self.ponta_inicio:
+            raise ValueError("postos: ponta_fim deve ser depois de ponta_inicio")
+        if any(d < 0 or d > 6 for d in self.dias_semana):
+            raise ValueError("postos: dias_semana vai de 0 (segunda) a 6 (domingo)")
+        return self
+
+    def eh_ponta(self, inicio_local: datetime) -> bool:
+        """O intervalo que começa em `inicio_local` (horário local) está no horário de ponta?"""
+        if inicio_local.weekday() not in self.dias_semana or inicio_local.date() in self.feriados:
+            return False
+        return self.ponta_inicio <= inicio_local.time() < self.ponta_fim
+
+
 class Tarifas(BaseModel):
     energia_eletrica: list[PrecoEnergia] = Field(default_factory=list)
+    postos: PostosTarifarios | None = None  # sem postos: tudo é tratado como fora de ponta
+    fp_referencia: float = Field(default=0.92, gt=0, le=1)  # FP de referência para o reativo excedente
 
     def preco_energia_em(self, dia: date) -> PrecoEnergia | None:
         """Preço vigente no dia (o de vigência mais recente até a data)."""

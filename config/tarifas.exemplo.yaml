@@ -3,3 +3,17 @@ energia_eletrica:
   - vigencia_inicio: 2026-11-01
     preco_kwh: null          # [A DEFINIR] R$/kWh, baseado em preço de mercado (informar)
     fonte: a informar pelo usuário
+
+# Postos tarifários (horário LOCAL, America/Araguaina). [A DEFINIR] conferir o horário de ponta no contrato com a Energisa TO.
+# Fora de ponta: demais horas, sábados, domingos e os feriados listados.
+postos:
+  ponta_inicio: "18:00"
+  ponta_fim: "21:00"
+  dias_semana: [0, 1, 2, 3, 4]       # 0 = segunda ... 4 = sexta
+  fonte: "a confirmar no contrato (Energisa TO)"
+  # Dias sem ponta (REN ANEEL 1.000/2021: terça de carnaval, sexta-feira da Paixão, Corpus Christi e feriados nacionais)
+  feriados: [2026-01-01, 2026-02-17, 2026-04-03, 2026-04-21, 2026-05-01, 2026-06-04, 2026-09-07, 2026-10-12, 2026-11-02, 2026-11-15, 2026-11-20, 2026-12-25,
+             2027-01-01, 2027-02-09, 2027-03-26, 2027-04-21, 2027-05-01, 2027-05-27, 2027-09-07, 2027-10-12, 2027-11-02, 2027-11-15, 2027-11-20, 2027-12-25]
+
+# FP de referência para o reativo excedente (REN ANEEL 1.000/2021)
+fp_referencia: 0.92

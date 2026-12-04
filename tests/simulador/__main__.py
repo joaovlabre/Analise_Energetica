@@ -11,6 +11,7 @@ Padrão: simula um GATEWAY RS485/TCP em 127.0.0.1:5020 (Modbus TCP) com os apare
   ID 1 = WEG MMW02 (TR-04 CCM1)      ID 2 = Schneider EM3261 (TR-03)    ID 3 = filtro EasyLogic APF (TR-03)
   ID 4 = VarPlus Logic VL12 (TR-05)  ID 5 = WAGO 2857-570 (TR-04 CCM5)
   ID 6 = WEG MMW02 (TR-05 CCM4)      ID 7 = WEG MMW02 (TR-05 CCM2)
+  ID 8 = WAGO 2857-570 (TR-06; na planta fica em gateway próprio)
 Cada ID tem carga e FP próprios (PERFIS), próximos do que foi medido em campo em 2026-12-04.
 """
 from __future__ import annotations
@@ -33,6 +34,7 @@ PADRAO = [
     f"5:{RAIZ / 'config/mapas/wago_2857_570_024_005.csv'}",
     f"6:{RAIZ / 'config/mapas/weg_mmw02.csv'}",
     f"7:{RAIZ / 'config/mapas/weg_mmw02.csv'}",
+    f"8:{RAIZ / 'config/mapas/wago_2857_570_024_005.csv'}",
 ]
 # carga de cada aparelho simulado (kW médio, variação, período da oscilação, FP); ID ausente = padrão do modelo
 PERFIS = {
@@ -42,6 +44,7 @@ PERFIS = {
     5: dict(potencia_base_kw=165, potencia_variacao_kw=25, periodo_s=480, fp=0.80),   # TR-04 CCM5
     6: dict(potencia_base_kw=90, potencia_variacao_kw=35, periodo_s=600, fp=0.70),    # TR-05 CCM4
     7: dict(potencia_base_kw=125, potencia_variacao_kw=20, periodo_s=600, fp=0.97),   # TR-05 CCM2 (+ CCM3)
+    8: dict(potencia_base_kw=280, potencia_variacao_kw=45, periodo_s=720, fp=0.88),   # TR-06 (WAGO, gateway próprio)
 }
 
 

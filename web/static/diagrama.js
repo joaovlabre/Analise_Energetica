@@ -98,27 +98,53 @@ const ICONES = {
   },
   // WAGO 2857-570/024-005: módulo estreito de trilho DIN (sem display), cinza-claro, bornes de tensão/corrente
   // em cima e embaixo, LEDs de estado na frente e dois RJ-45 (RS-485 IN/OUT).
+  // WAGO 2857-570 (módulo de trilho DIN sem display): carcaça cinza-clara escalonada, régua de bornes
+  // dos TCs (S1/S2 de IL1..ILN) no topo, janela frontal com 5 LEDs quadrados, porta Config e tampa µSD
+  // redonda; embaixo bornes de alimentação (vermelho 24 V / azul GND), DO e tensões L1 L2 L3 N.
   wago_2857(g) {
-    g.appendChild(el("rect", { x: 0, y: 0, width: 72, height: 116, rx: 5, fill: "#eef0f1", stroke: "#9aa3a8", "stroke-width": 1.5 }));
-    // bornes superiores (tensão) e inferiores (corrente)
-    [0, 1, 2, 3].forEach(i => {
-      g.appendChild(el("rect", { x: 8 + i * 15, y: 6, width: 11, height: 12, rx: 2, fill: "#ff8f1c", stroke: "#c56a10", "stroke-width": 0.8 }));
-      g.appendChild(el("rect", { x: 8 + i * 15, y: 98, width: 11, height: 12, rx: 2, fill: "#ff8f1c", stroke: "#c56a10", "stroke-width": 0.8 }));
+    const corpo = { fill: "#e3e5e6", stroke: "#a3abb0", "stroke-width": 1.2 };
+    const miudo = (x, y, t, extra = {}) => g.appendChild(texto(x, y, t, { "font-size": 3.6, fill: "#4f575c", "text-anchor": "middle", ...extra }));
+    // degraus superior e inferior (perfil DIN) e corpo central
+    g.appendChild(el("rect", { x: 9, y: 0, width: 70, height: 30, rx: 3, ...corpo }));
+    g.appendChild(el("rect", { x: 5, y: 76, width: 78, height: 28, rx: 3, ...corpo }));
+    g.appendChild(el("rect", { x: 0, y: 26, width: 88, height: 54, rx: 4, ...corpo }));
+    // régua de bornes dos TCs: 8 bornes S1/S2, pares alternando claro/escuro
+    g.appendChild(el("rect", { x: 25, y: 2, width: 40, height: 18, rx: 1, fill: "#7e868b" }));
+    for (let i = 0; i < 8; i++) {
+      const claro = Math.floor(i / 2) % 2 === 0;
+      g.appendChild(el("rect", { x: 25.5 + i * 4.9, y: 2.5, width: 4.4, height: 17, fill: claro ? "#d6d9db" : "#8f979c" }));
+      g.appendChild(el("circle", { cx: 27.7 + i * 4.9, cy: 7.5, r: 1.2, fill: claro ? "#9aa1a6" : "#4c5357" }));
+      g.appendChild(el("rect", { x: 26.3 + i * 4.9, y: 12, width: 2.8, height: 5, rx: 0.5, fill: "#f4f5f6" }));
+    }
+    miudo(16, 12, "EXT"); miudo(72, 12, "EXT");
+    miudo(14, 27, "IN"); miudo(30, 27, "IL1"); miudo(40, 27, "IL2"); miudo(50, 27, "IL3"); miudo(60, 27, "ILN"); miudo(74, 27, "OUT");
+    // janela frontal: LEDs, identificação, porta Config e tampa do µSD
+    g.appendChild(el("rect", { x: 8, y: 33, width: 72, height: 41, rx: 2, fill: "#eef0f1", stroke: "#b5bcc0", "stroke-width": 1 }));
+    [["µSD", "#9aa1a6"], ["TxD", "#ffcc33"], ["DO", "#9aa1a6"], ["ERR", "#9aa1a6"], ["PWR", "#3dbb5c"]].forEach(([rot, cor], i) => {
+      const x = 38 + i * 9;
+      miudo(x, 39, rot, { "font-size": 2.8 });
+      g.appendChild(el("rect", { x: x - 2.5, y: 40.5, width: 5, height: 4, rx: 0.6, fill: "#3a4045" }));
+      g.appendChild(el("rect", { x: x - 1.3, y: 41.5, width: 2.6, height: 2, fill: cor, class: cor === "#9aa1a6" ? null : "led" }));
     });
-    // painel frontal escuro com LEDs
-    g.appendChild(el("rect", { x: 10, y: 26, width: 52, height: 38, rx: 3, fill: "#5f6a70" }));
-    g.appendChild(texto(15, 36, "3~ 5 A", { "font-size": 7, fill: "#e8ecee", "font-weight": 600 }));
-    [["#3dbb5c", "RUN"], ["#ffcc33", "COM"], ["#e05545", "ERR"]].forEach(([cor, rot], i) => {
-      g.appendChild(el("circle", { cx: 19, cy: 45 + i * 7, r: 2.4, fill: cor, class: "led" }));
-      g.appendChild(texto(25, 47.5 + i * 7, rot, { "font-size": 5.5, fill: "#e8ecee" }));
-    });
-    // RJ-45 IN / OUT
-    [0, 1].forEach(i => {
-      g.appendChild(el("rect", { x: 12 + i * 26, y: 70, width: 20, height: 16, rx: 2, fill: "#2f3538" }));
-      g.appendChild(el("rect", { x: 17 + i * 26, y: 74, width: 10, height: 6, fill: "#9aa3a8" }));
-    });
-    g.appendChild(texto(14, 93, "IN    OUT", { "font-size": 5.5, fill: "#5f676d" }));
-    return { largura: 72, altura: 116 };
+    g.appendChild(texto(12, 52, "3~ POWER MEASUREMENT", { "font-size": 4, fill: "#3a4045", "font-weight": 600 }));
+    g.appendChild(texto(12, 57.5, "5 A · Modbus RTU", { "font-size": 3.6, fill: "#5f676d" }));
+    miudo(20, 63.5, "Config", { "font-size": 3 });
+    g.appendChild(el("rect", { x: 12, y: 65, width: 16, height: 6, rx: 0.8, fill: "#2f3538" }));
+    [0, 1, 2, 3].forEach(i => g.appendChild(el("rect", { x: 14.5 + i * 3, y: 67.5, width: 1.4, height: 1.2, fill: "#c9ced2" })));
+    g.appendChild(el("circle", { cx: 68, cy: 63, r: 8, fill: "#f6f7f8", stroke: "#c3c9cc", "stroke-width": 1 }));
+    g.appendChild(el("rect", { x: 62, y: 62, width: 12, height: 2, rx: 0.6, fill: "#2f3538" }));
+    miudo(68, 54, "µSD", { "font-size": 2.8 });
+    // bornes inferiores: alimentação, saída digital e tensões
+    miudo(19, 82, "POWER", { "font-size": 3 }); miudo(39, 82, "DO", { "font-size": 3 });
+    ["L1", "L2", "L3", "N"].forEach((r, i) => miudo(55 + i * 8.5, 82, r, { "font-size": 3 }));
+    const borne = (x, cor) => {
+      g.appendChild(el("rect", { x, y: 84, width: 7.6, height: 17, fill: cor }));
+      g.appendChild(el("circle", { cx: x + 3.8, cy: 87, r: 1.1, fill: "#d6d9db" }));
+      g.appendChild(el("rect", { x: x + 1.2, y: 90, width: 5.2, height: 6, rx: 0.8, fill: "#f4f5f6" }));
+    };
+    borne(11, "#c0392b"); borne(19, "#2f7fd0"); borne(32, "#8f979c"); borne(40, "#8f979c");
+    [0, 1, 2, 3].forEach(i => borne(51 + i * 8.5, "#8f979c"));
+    return { largura: 88, altura: 104 };
   },
   generico(g) {
     g.appendChild(el("rect", { x: 0, y: 0, width: 90, height: 90, rx: 6, fill: "#eceff1", stroke: "#90a4ae" }));
@@ -258,6 +284,11 @@ function desenharUnifilar(svg, d) {
       g.appendChild(el("circle", { cx, cy: 292, r: 7, class: "tc" }));
       g.appendChild(el("line", { x1: cx - 7, y1: 292, x2: cx - 30, y2: 292, class: "ligacao-medicao" }));
       g.appendChild(el("line", { x1: cx - 30, y1: 292, x2: cx - 30, y2: 360, class: "ligacao-medicao" }));
+      if (t.medidor.pendencia) {
+        const pend = texto(cx + 10, 345, `⚠ ${t.medidor.pendencia}`, { class: "rotulo pequeno pendencia" });
+        pend.appendChild(el("title", {}, [`Pendência do medidor do ${t.nome}: ${t.medidor.pendencia}`]));
+        g.appendChild(pend);
+      }
       medidores.push(equipamento(g, t.medidor, cx - 30, 360));
     }
     if (t.filtro) {

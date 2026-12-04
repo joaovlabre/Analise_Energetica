@@ -307,11 +307,13 @@ const FIL = (() => {
     dlg = document.createElement("dialog");
     dlg.id = "pme-filtro"; dlg.className = "pme";
     dlg.innerHTML = `<div class="pme-cabecalho"><h2 class="pme-titulo">—</h2><div class="pme-estado"></div>
+        <button class="pme-exportar" title="Exportar dados deste equipamento para Excel">Exportar</button>
         <button class="pme-fechar" aria-label="Fechar">✕</button></div>
       <nav class="pme-abas">${ABAS.map(([id, nome]) => `<button data-aba="${id}">${nome}</button>`).join("")}</nav>
       <div class="pme-corpo"></div><div class="pme-hora"></div>`;
     document.body.appendChild(dlg);
     dlg.querySelector(".pme-fechar").onclick = () => dlg.close();
+    dlg.querySelector(".pme-exportar").onclick = () => EXP.abrir(atualId, dlg.querySelector(".pme-titulo").textContent.split(" · ")[0]);
     dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
     dlg.addEventListener("close", () => clearInterval(timer));
     dlg.querySelectorAll(".pme-abas button").forEach(b => b.onclick = () => mostrarAba(dlg, b.dataset.aba));

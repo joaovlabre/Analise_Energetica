@@ -55,7 +55,10 @@ def test_unifilar_geral(cliente):
     assert banco["fase_tc"] == "A" and banco["estagios"] == 12 and banco["potencia_kvar"] == 386.1
     assert tr["TR-03"]["banco_capacitores"] is None
     assert tr["TR-06"]["tensao_secundaria_kv"] == 0.38 and tr["TR-06"]["ligacao"] == "Dyn1"
-    assert tr["TR-06"]["impedancia_pct"] is None and tr["TR-06"]["medidor"] is None  # Z e In a definir
+    assert tr["TR-06"]["impedancia_pct"] is None  # Z e In a definir
+    pel = tr["TR-06"]["ccms"][0]
+    assert tr["TR-06"]["medidor"] is None and pel["nome"] == "CCM Peletizado" and pel["dispositivo_id"] == ids["SIM_WAGO_TR06"]
+    assert pel["pendencia"].startswith("descobrir endereço Modbus")
     assert c.get("/api/diagramas/nao-existe").status_code == 404
     for pagina in ("/diagramas", "/diagramas/unifilar-geral"):
         r = c.get(pagina)
@@ -109,7 +112,7 @@ def test_filtro_com_tc_do_medidor(cliente):
     assert med["tela"] == "medidor" and med["filtro"] is None
     telas = {x["nome"]: x["tela"] for x in c.get("/api/dispositivos").json()}
     assert telas == {"SIM_SCH_APF": "filtro", "SIM_SCH_EM3261": "medidor", "SIM_WEG_MMW02": "medidor", "SIM_SCH_VPL12": "controlador_fp",
-                     "SIM_WAGO": "medidor", "SIM_WEG_MMW02_CCM4": "medidor", "SIM_WEG_MMW02_CCM2": "medidor"}
+                     "SIM_WAGO": "medidor", "SIM_WEG_MMW02_CCM4": "medidor", "SIM_WEG_MMW02_CCM2": "medidor", "SIM_WAGO_TR06": "medidor"}
 
 
 def test_tc_do_medidor_sem_medidor_e_recusado(cliente, tmp_path):

@@ -28,6 +28,7 @@ class MedidorDiagrama(BaseModel):
     unidade_exibicao: str | None = None  # ex.: W (converte de kW só na tela); o valor fica sempre ao lado do ícone
     # se preenchida, a caixa ao lado do ícone mostra uma tabela A/B/C (fonte menor) em vez do valor único
     fases: list[LinhaFases] = Field(default_factory=list)
+    pendencia: str | None = None  # aviso mostrado no diagrama (ex.: ligação dos TCs a corrigir, endereço Modbus a verificar)
 
 
 class FiltroDiagrama(MedidorDiagrama):
@@ -46,7 +47,6 @@ class CCMDiagrama(MedidorDiagrama):
     """Saída do secundário para um CCM, com medidor próprio. A soma das saídas é o total do trafo."""
     nome: str  # ex.: CCM1
     inclui: list[str] = Field(default_factory=list)  # CCMs alimentados a jusante e medidos junto (ex.: CCM2 alimenta o CCM3)
-    pendencia: str | None = None  # aviso mostrado no diagrama (ex.: ligação dos TCs a corrigir)
 
 
 class ReferenciaTotal(BaseModel):

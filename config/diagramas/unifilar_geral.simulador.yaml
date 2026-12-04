@@ -104,3 +104,9 @@ transformadores:
     tensao_secundaria_fn_kv: 0.22
     ligacao: Dyn1
     # a definir (placa do trafo): impedância e In primária
+    ccms:
+      - nome: CCM Peletizado     # CCM Peletizado novo
+        dispositivo: SIM_WAGO_TR06 # WAGO 2857-570/024-005, gateway do Peletizado (com o VL12)
+        icone: wago_2857
+        grandeza: potencia_ativa_total
+        pendencia: descobrir endereço Modbus (varredura)
