@@ -134,8 +134,10 @@ function desenharUnifilar(svg, d) {
   const passo = 260, x0 = 210, yBarra = 120, extraFiltro = 330, xFiltro = 250;
   // trafo com filtro ativo e/ou banco de capacitores ganha uma coluna a mais à direita para cada derivação
   const passoCcm = 250;  // distância entre as saídas de CCM de um mesmo trafo
+  // largura ocupada pelos CCMs além da coluna do trafo (o último CCM tem medidor + caixa de valor à direita)
+  const larguraCcmsDe = t => ((t.ccms || []).length ? (t.ccms.length - 1) * passoCcm + 110 : 0);
   const extra = t => (t.filtro ? extraFiltro : 0) + (t.banco_capacitores ? extraFiltro : 0)
-    + ((t.ccms || []).length > 1 ? (t.ccms.length - 1) * passoCcm + 60 : 0);
+    + larguraCcmsDe(t);
   const xs = [];
   let xAtual = x0;
   d.transformadores.forEach(t => { xs.push(xAtual); xAtual += passo + extra(t); });
@@ -168,6 +170,7 @@ function desenharUnifilar(svg, d) {
     g.appendChild(el("circle", { cx, cy: 206, r: 26, class: "enrolamento" }));
     g.appendChild(el("circle", { cx, cy: 244, r: 26, class: "enrolamento" }));
     const ccms = t.ccms || [];
+    const larguraCcms = larguraCcmsDe(t);  // filtro e banco ficam à direita dos CCMs
     if (ccms.length) {
       // barramento de BT com uma saída por CCM (cada uma com TC e medidor próprios)
       const xFimBt = cx + (ccms.length - 1) * passoCcm;
@@ -204,7 +207,7 @@ function desenharUnifilar(svg, d) {
     linhas.forEach(([txt, cls], i) => txt && g.appendChild(texto(xr, 196 + i * 15, txt, { class: cls })));
     if (sec && !ccms.length) g.appendChild(texto(cx + 10, 318, sec, { class: "rotulo pequeno" }));
     if (ccms.length) {
-      const tTotal = texto(xr, 286, "Total: —", { class: "rotulo forte total-trafo" });
+      const tTotal = texto(cx + 48, 334, "Total: —", { class: "rotulo forte total-trafo" });
       tTotal.appendChild(el("title", {}, [`Soma de ${ccms.map(c => c.nome).join(" + ")} (${SGE.rotulo(ccms[0].grandeza)})`]));
       g.appendChild(tTotal);
       totais.push({ t, texto: tTotal, ccms });
@@ -219,7 +222,7 @@ function desenharUnifilar(svg, d) {
     }
     if (t.filtro) {
       // filtro ativo em derivação no secundário (abaixo do TC), numa coluna à direita
-      const xf = cx + xFiltro;
+      const xf = cx + xFiltro + larguraCcms;
       g.appendChild(el("circle", { cx, cy: 308, r: 3.5, class: "no" }));
       g.appendChild(el("line", { x1: cx, y1: 308, x2: xf, y2: 308, class: "linha-bt" }));
       g.appendChild(el("line", { x1: xf, y1: 308, x2: xf, y2: 352, class: "linha-bt" }));
@@ -239,11 +242,14 @@ function desenharUnifilar(svg, d) {
     if (t.banco_capacitores) {
       // banco de capacitores em derivação no secundário; o controlador de FP mede a corrente de uma fase (TC próprio)
       const b = t.banco_capacitores;
-      const xb = cx + xFiltro + (t.filtro ? extraFiltro : 0);
-      const yTc = t.medidor ? 280 : 292;  // com medidor no trafo, o TC do controlador fica acima do TC do medidor
-      g.appendChild(el("circle", { cx, cy: 304, r: 3.5, class: "no" }));
-      g.appendChild(el("line", { x1: cx, y1: 304, x2: xb, y2: 304, class: "linha-bt" }));
-      g.appendChild(el("line", { x1: xb, y1: 304, x2: xb, y2: 326, class: "linha-bt" }));
+      const xb = cx + xFiltro + larguraCcms + (t.filtro ? extraFiltro : 0);
+      // com medidor geral ou CCMs, o TC do controlador e a derivação ficam acima (o barramento dos CCMs está em 300)
+      const yTc = (t.medidor || ccms.length) ? 280 : 292;
+      // com CCMs, o banco deriva do próprio barramento de BT (prolongado até ele)
+      const yDer = ccms.length ? 300 : 304;
+      if (!ccms.length) g.appendChild(el("circle", { cx, cy: yDer, r: 3.5, class: "no" }));
+      g.appendChild(el("line", { x1: cx, y1: yDer, x2: xb, y2: yDer, class: "linha-bt" }));
+      g.appendChild(el("line", { x1: xb, y1: yDer, x2: xb, y2: 326, class: "linha-bt" }));
       const pot = b.potencia_kvar ? `${kv(b.potencia_kvar)} kvar` : "potência a definir";
       g.appendChild(texto(xb + 20, 326, "Banco de capacitores", { class: "rotulo pequeno" }));
       g.appendChild(texto(xb + 20, 339, [pot, b.estagios ? `${b.estagios} estágios` : null].filter(Boolean).join(" · "),
@@ -254,7 +260,8 @@ function desenharUnifilar(svg, d) {
       const lig = el("path", { d: `M ${cx + 7} ${yTc} L ${xm} ${yTc} L ${xm} 347`, class: "ligacao-medicao", fill: "none" });
       lig.appendChild(el("title", {}, [`TC na fase ${b.fase_tc}: corrente medida pelo ${b.dispositivo}`]));
       g.appendChild(lig);
-      g.appendChild(texto(cx + 14, yTc - 6, `TC fase ${b.fase_tc}`, { class: "rotulo pequeno" }));
+      if (ccms.length) g.appendChild(texto(cx - 12, yTc + 4, `TC fase ${b.fase_tc}`, { class: "rotulo pequeno", "text-anchor": "end" }));
+      else g.appendChild(texto(cx + 14, yTc - 6, `TC fase ${b.fase_tc}`, { class: "rotulo pequeno" }));
       medidores.push(equipamento(g, b, xm, 352, "banco_capacitores"));
     }
     svg.appendChild(g);
@@ -274,8 +281,9 @@ function atualizarTotais(totais, vivo) {
       if (!lido || lido.qualidade !== "ok") { faltam.push(c.nome); continue; }  // offline/desativado/antigo não entra
       soma += lido.valor; unidade = lido.unidade || unidade;
     }
-    const rot = `Total ${ccms.map(c => c.nome).join("+")}`;
-    tx.firstChild.nodeValue = faltam.length ? `${rot}: incompleto (sem ${faltam.join(", ")})` : `${rot}: ${SGE.num(soma, 1)} ${unidade}`;
+    // texto curto (cabe entre os CCMs); a composição fica na dica (title)
+    tx.firstChild.nodeValue = faltam.length ? "Total: incompleto" : `Total: ${SGE.num(soma, 1)} ${unidade}`;
+    tx.lastChild.textContent = `Total do trafo = ${ccms.map(c => c.nome).join(" + ")}` + (faltam.length ? ` · sem leitura: ${faltam.join(", ")}` : "");
     tx.classList.toggle("indefinido", faltam.length > 0);
   }
 }
@@ -390,7 +398,9 @@ function atualizarTabelaFases(m, gm, celulas, dica, est, online, textoAlarmes = 
 // ---------------------------------------------------------------- telas do medidor (medidor.js) e do filtro (filtro.js)
 function abrirDetalhe(m, papel) {
   if (!m.dispositivo_id) return;
-  if (papel === "filtro") FIL.abrir(m.dispositivo_id); else MED.abrir(m.dispositivo_id);
+  if (papel === "filtro") FIL.abrir(m.dispositivo_id);
+  else if (papel === "banco_capacitores") MED.abrir(m.dispositivo_id, "es");  // controlador de FP abre nos estágios
+  else MED.abrir(m.dispositivo_id);
 }
 
 async function iniciarDiagrama(svg, slug) {

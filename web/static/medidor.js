@@ -7,8 +7,15 @@ const MED = (() => {
 
   const ABAS = [
     ["va", "Tensões/Correntes"], ["qe", "Qualidade de energia"], ["ed", "Energia e demanda"],
-    ["li", "Limites"], ["cd", "Configuração/Diagnóstico"],
+    ["li", "Limites"], ["cd", "Configuração/Diagnóstico"], ["es", "Banco de capacitores"],
   ];
+  // aba que só aparece quando o dispositivo tem a grandeza (controlador de FP: máscara dos relés dos estágios)
+  const ABA_CONDICIONAL = { es: "reles_estado" };
+  const ESTAGIOS = 12;
+  // bits de alarmes_ativos do VarPlus Logic (manual Modbus 7EN02-0376-01, registrador 702)
+  const ALARMES_VL = ["oscilação (hunting)", "sobrecorrente no capacitor", "máx. de manobras", "máx. de horas", "temperatura 2",
+    null, "perda de potência de estágio", "estágio defeituoso", "THD de tensão", "controle (FP alvo não atingido)",
+    "sobrecorrente", "subcorrente", "tolerância de tensão"];
   const CASAS = { V: 1, A: 1, kW: 2, kvar: 2, kVA: 2, Hz: 2, "%": 1, kWh: 0, kvarh: 0, kVAh: 0 };
 
   function fmt(v, unidade, sufixo = "", casas) {
@@ -159,7 +166,72 @@ const MED = (() => {
     return div;
   }
 
-  const CONSTRUTORES = { va: abaVA, qe: abaQE, ed: abaED, li: abaLI, cd: abaCD };
+  // ------------------------------------------------------------ aba Banco de capacitores (controlador de FP)
+  function abaES() {
+    const div = document.createElement("div"); div.className = "pme-grade dois";
+    const linhas = Array.from({ length: ESTAGIOS }, (_, i) => `<tr id="es-${i + 1}"><th>${i + 1}</th><td class="pme-sit neutro">—</td>
+      <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td></tr>`).join("");
+    div.innerHTML = `
+      <section class="pme-secao"><h3>Situação do banco</h3><div class="pme-form" id="es-resumo"></div></section>
+      <section class="pme-secao"><h3>Controle</h3><div class="pme-form" id="es-controle"></div></section>
+      <section class="pme-secao pme-largo"><h3>Estágios</h3>
+        <table class="pme-tabela"><thead><tr><th>Estágio</th><th>Situação</th><th>Potência atual (kvar)</th>
+          <th>Potência inicial (kvar)</th><th>Variação</th><th>Manobras</th></tr></thead><tbody>${linhas}</tbody></table>
+        <p class="pme-sub">Potência dos estágios referida à tensão nominal, medida pelo controlador. Situação e relés atualizados a cada 2 s;
+          potência e manobras a cada 5 min.</p></section>`;
+    return div;
+  }
+
+  const bit = (v, n) => !!v && ((Math.round(v.valor) >> n) & 1) === 1;
+
+  function preencherEstagios(corpo, porNome) {
+    const resumo = corpo.querySelector("#es-resumo");
+    if (!resumo) return;
+    const reles = porNome.reles_estado, fixos = porNome.estagios_fixos, fixosLig = porNome.estagios_fixos_ligados, def = porNome.estagios_defeituosos;
+    const ligados = [];
+    let kvarLigado = 0, kvarBanco = 0, emUso = 0;
+    for (let i = 0; i < ESTAGIOS; i++) {
+      const tr = corpo.querySelector(`#es-${i + 1}`);
+      const atual = porNome[`potencia_estagio_${String(i + 1).padStart(2, "0")}`];
+      const inicial = porNome[`potencia_estagio_inicial_${String(i + 1).padStart(2, "0")}`];
+      const manobras = porNome[`manobras_estagio_${String(i + 1).padStart(2, "0")}`];
+      const kAtual = atual ? Math.abs(atual.valor) : null, kIni = inicial ? Math.abs(inicial.valor) : null;
+      const semCapacitor = kIni === 0 && (kAtual === 0 || kAtual === null);
+      const ligado = bit(reles, i) || (bit(fixos, i) && bit(fixosLig, i));
+      let sit;
+      if (bit(def, i)) sit = ["Defeituoso", "alarme"];
+      else if (semCapacitor) sit = ["Sem capacitor", "neutro"];
+      else if (ligado) sit = [bit(fixos, i) ? "Fixo · ligado" : "Ligado", "ok"];
+      else sit = [bit(fixos, i) ? "Fixo · desligado" : (reles ? "Desligado" : "—"), "neutro"];
+      if (!semCapacitor) { emUso++; kvarBanco += kIni || 0; }
+      if (ligado && !semCapacitor) { ligados.push(i + 1); kvarLigado += kAtual || 0; }
+      const c = tr.children;
+      c[1].textContent = sit[0]; c[1].className = `pme-sit ${sit[1]}`;
+      c[2].textContent = kAtual !== null ? SGE.num(kAtual, 1) : "—";
+      c[3].textContent = kIni !== null ? SGE.num(kIni, 1) : "—";
+      c[4].textContent = kAtual && kIni ? `${kAtual >= kIni ? "+" : ""}${SGE.num((kAtual / kIni - 1) * 100, 1)} %` : "—";
+      c[5].textContent = manobras ? SGE.num(manobras.valor, 0) : "—";
+    }
+    const al = porNome.alarmes_ativos;
+    const ativos = al ? ALARMES_VL.map((n, k) => n && bit(al, k) ? n : null).filter(Boolean) : null;
+    formulario(corpo, "es-resumo", [
+      ["Estágios ligados", reles ? (ligados.length ? `${ligados.join(", ")} (${ligados.length} de ${emUso})` : `nenhum (0 de ${emUso})`) : null],
+      ["Reativo ligado", reles ? `${SGE.num(kvarLigado, 1)} kvar` : null],
+      ["Potência do banco (inicial)", emUso ? `${SGE.num(kvarBanco, 1)} kvar em ${emUso} estágios` : null],
+      ["Ventilador", reles ? (bit(reles, 12) ? "ligado" : "desligado") : null],
+      ["Relé de alarme", reles ? (bit(reles, 13) ? "acionado" : "repouso") : null],
+      ["Alarmes do controlador", ativos ? (ativos.length ? ativos.join("; ") : "nenhum") : null],
+    ]);
+    const v = (g, casas, u = "") => porNome[g] ? `${SGE.num(porNome[g].valor, casas)}${u ? " " + u : ""}` : null;
+    formulario(corpo, "es-controle", [
+      ["FP (P/S)", v("fp_total", 3)], ["cos φ", v("cos_phi", 3)], ["FP alvo / 2º alvo", porNome.fp_alvo ? `${v("fp_alvo", 2)} / ${v("fp_alvo_2", 2) ?? "—"}` : null],
+      ["Reativo faltante", v("potencia_reativa_faltante", 2, "kvar")], ["Potência ativa / reativa", porNome.potencia_ativa_total ? `${v("potencia_ativa_total", 1, "kW")} / ${v("potencia_reativa_total", 1, "kvar")}` : null],
+      ["Temperatura (atual / máx.)", porNome.temperatura_ambiente ? `${v("temperatura_ambiente", 0)} / ${v("temperatura_maxima", 0)} °C` : null],
+      ["Relação de TC", v("relacao_tc", 0)], ["Tensão nominal", v("tensao_nominal_ff", 0, "V")],
+    ]);
+  }
+
+  const CONSTRUTORES = { va: abaVA, qe: abaQE, ed: abaED, li: abaLI, cd: abaCD, es: abaES };
 
   // ------------------------------------------------------------ preenchimento
   // caixas/células com data-g recebem o valor atual da grandeza (tabelas: unidade no cabeçalho)
@@ -193,6 +265,7 @@ const MED = (() => {
 
   function preencher(corpo, porNome, det) {
     preencherCampos(corpo, porNome);
+    preencherEstagios(corpo, porNome);
     // FP por fase numa caixa só
     const fpf = corpo.querySelector('[data-g="fp_a"]');
     if (fpf) {
@@ -260,6 +333,10 @@ const MED = (() => {
       dlg.querySelector(".pme-estado").innerHTML = `${SGE.selo(e.online)} <span>última leitura ok: ${SGE.dataHora(e.ultima_ok)}</span>`;
       dlg.querySelector(".pme-hora").textContent = `Hora do servidor: ${SGE.dataHora(det.hora_servidor)}`;
       dlg.classList.toggle("offline", e.online === false);
+      dlg.querySelectorAll(".pme-abas button").forEach(b => {
+        const req = ABA_CONDICIONAL[b.dataset.aba];
+        if (req) b.hidden = !porNome[req];
+      });
       preencher(dlg.querySelector(".pme-corpo"), porNome, det);
     } catch (err) { console.error(err); }
   }
@@ -280,7 +357,7 @@ const MED = (() => {
     dlg.id = "pme-medidor"; dlg.className = "pme";
     dlg.innerHTML = `<div class="pme-cabecalho"><h2 class="pme-titulo">—</h2><div class="pme-estado"></div>
         <button class="pme-fechar" aria-label="Fechar">✕</button></div>
-      <nav class="pme-abas">${ABAS.map(([id, nome]) => `<button data-aba="${id}">${nome}</button>`).join("")}</nav>
+      <nav class="pme-abas">${ABAS.map(([id, nome]) => `<button data-aba="${id}"${ABA_CONDICIONAL[id] ? " hidden" : ""}>${nome}</button>`).join("")}</nav>
       <div class="pme-corpo"></div><div class="pme-hora"></div>`;
     document.body.appendChild(dlg);
     dlg.querySelector(".pme-fechar").onclick = () => dlg.close();

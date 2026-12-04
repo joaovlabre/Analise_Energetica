@@ -1,75 +1,75 @@
 grandeza,descricao,funcao,endereco,base,tipo,word_order,escala,unidade,grupo,verificado,obs
-tensao_ff,U LL,03,501,1,FLOAT32,ABCD,1,V,instantaneo,nao,0x01F4; tensão entre fases medida (fases conforme parâmetros 205/206)
-tensao_fn,U LN,03,503,1,FLOAT32,ABCD,1,V,instantaneo,nao,0x01F6; fase-neutro (medida ou calculada conforme ligação L-L/L-N)
-corrente_a,Current,03,505,1,FLOAT32,ABCD,1,A,instantaneo,nao,0x01F8; corrente do TC único: fase A (L1) no TR-05; inclui o Q offset se configurado
-frequencia,Frequency,03,507,1,FLOAT32,ABCD,1,Hz,instantaneo,nao,0x01FA
-potencia_ativa_total,Active power P-sum,03,509,1,FLOAT32,ABCD,0.001,kW,instantaneo,nao,0x01FC; W no aparelho; calculada supondo sistema trifásico simétrico
-potencia_reativa_total,Reactive power Q-sum,03,511,1,FLOAT32,ABCD,0.001,kvar,instantaneo,nao,0x01FE; var no aparelho; trifásico simétrico; inclui Q offset
-potencia_aparente_total,Apparent power S-sum,03,513,1,FLOAT32,ABCD,0.001,kVA,instantaneo,nao,0x0200; VA no aparelho; trifásico simétrico; inclui Q offset
-potencia_reativa_faltante,Lacking reactive power Q,03,515,1,FLOAT32,ABCD,0.001,kvar,instantaneo,nao,0x0202; var no aparelho; reativo que falta para atingir o cos alvo
-cos_phi,Cos phi,03,517,1,FLOAT32,ABCD,1,,instantaneo,nao,0x0204; fator de deslocamento; sinal (indutivo/capacitivo) a conferir em campo
-fp_total,Power factor (P/S),03,519,1,FLOAT32,ABCD,1,,instantaneo,nao,0x0206; trifásico simétrico; sinal a conferir em campo
-fp_medio,Average power factor APF,03,521,1,FLOAT32,ABCD,1,,instantaneo,nao,0x0208; FP médio calculado pelo controlador
-tan_phi,Tan phi,03,523,1,FLOAT32,ABCD,1,,instantaneo,nao,0x020A
-temperatura_ambiente,Ambient temperature,03,525,1,FLOAT32,ABCD,1,°C,qualidade,nao,0x020C; sonda interna do controlador
-temperatura_maxima,Maximum temperature,03,527,1,FLOAT32,ABCD,1,°C,qualidade,nao,0x020E; máxima registrada
-thd_tensao,Total harmonic distortion THD U,03,529,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0210; da tensão medida; 0,0 = tensão baixa demais para calcular"
-sobrecarga_corrente_capacitor,Capacitor overload current ratio,03,531,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0212
-harmonica_tensao_h03,Harmonics U 3. order,03,533,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0214
-harmonica_tensao_h05,Harmonics U 5. order,03,535,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0216
-harmonica_tensao_h07,Harmonics U 7. order,03,537,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0218
-harmonica_tensao_h09,Harmonics U 9. order,03,539,1,FLOAT32,ABCD,1,%,qualidade,nao,0x021A
-harmonica_tensao_h11,Harmonics U 11. order,03,541,1,FLOAT32,ABCD,1,%,qualidade,nao,0x021C
-harmonica_tensao_h13,Harmonics U 13. order,03,543,1,FLOAT32,ABCD,1,%,qualidade,nao,0x021E
-harmonica_tensao_h15,Harmonics U 15. order,03,545,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0220
-harmonica_tensao_h17,Harmonics U 17. order,03,547,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0222
-harmonica_tensao_h19,Harmonics U 19. order,03,549,1,FLOAT32,ABCD,1,%,qualidade,nao,0x0224
-tempo_operacao,Operation hours,03,551,1,UINT32,ABCD,1,s,status,nao,0x0226; contador em segundos (nome do guia: Operation hours)
-reles_estado,Output relay bitmask,03,302,1,UINT16,ABCD,1,,instantaneo,nao,"0x012D; bit0..bit11 = estágios 1..12, bit12 = ventilador, bit13 = relé de alarme (1 = fechado); validade em 301 = 0x3FFF no VL12"
-estagios_fixos,Fix steps (1 = fix),03,202,1,UINT16,ABCD,1,,status,nao,0x00C9; bit0 = saída 1 ... bit11 = saída 12; validade em 201
-estagios_fixos_ligados,Fix steps on/off (1 = on),03,204,1,UINT16,ABCD,1,,status,nao,0x00CB; bit0 = saída 1 ... bit11 = saída 12; validade em 203
-estagios_defeituosos,Defective steps (1 = defective),03,206,1,UINT16,ABCD,1,,status,nao,0x00CD; bit0 = saída 1 ... bit11 = saída 12; validade em 205
-potencia_estagio_01,Current step size step 1,03,207,1,INT32,ABCD,0.001,kvar,status,nao,0x00CE; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_02,Current step size step 2,03,209,1,INT32,ABCD,0.001,kvar,status,nao,0x00D0; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_03,Current step size step 3,03,211,1,INT32,ABCD,0.001,kvar,status,nao,0x00D2; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_04,Current step size step 4,03,213,1,INT32,ABCD,0.001,kvar,status,nao,0x00D4; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_05,Current step size step 5,03,215,1,INT32,ABCD,0.001,kvar,status,nao,0x00D6; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_06,Current step size step 6,03,217,1,INT32,ABCD,0.001,kvar,status,nao,0x00D8; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_07,Current step size step 7,03,219,1,INT32,ABCD,0.001,kvar,status,nao,0x00DA; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_08,Current step size step 8,03,221,1,INT32,ABCD,0.001,kvar,status,nao,0x00DC; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_09,Current step size step 9,03,223,1,INT32,ABCD,0.001,kvar,status,nao,0x00DE; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_10,Current step size step 10,03,225,1,INT32,ABCD,0.001,kvar,status,nao,0x00E0; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_11,Current step size step 11,03,227,1,INT32,ABCD,0.001,kvar,status,nao,0x00E2; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_12,Current step size step 12,03,229,1,INT32,ABCD,0.001,kvar,status,nao,0x00E4; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_01,Initial step size step 1,03,231,1,INT32,ABCD,0.001,kvar,config,nao,0x00E6; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_02,Initial step size step 2,03,233,1,INT32,ABCD,0.001,kvar,config,nao,0x00E8; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_03,Initial step size step 3,03,235,1,INT32,ABCD,0.001,kvar,config,nao,0x00EA; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_04,Initial step size step 4,03,237,1,INT32,ABCD,0.001,kvar,config,nao,0x00EC; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_05,Initial step size step 5,03,239,1,INT32,ABCD,0.001,kvar,config,nao,0x00EE; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_06,Initial step size step 6,03,241,1,INT32,ABCD,0.001,kvar,config,nao,0x00F0; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_07,Initial step size step 7,03,243,1,INT32,ABCD,0.001,kvar,config,nao,0x00F2; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_08,Initial step size step 8,03,245,1,INT32,ABCD,0.001,kvar,config,nao,0x00F4; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_09,Initial step size step 9,03,247,1,INT32,ABCD,0.001,kvar,config,nao,0x00F6; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_10,Initial step size step 10,03,249,1,INT32,ABCD,0.001,kvar,config,nao,0x00F8; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_11,Initial step size step 11,03,251,1,INT32,ABCD,0.001,kvar,config,nao,0x00FA; var no aparelho (Sint32); referida à tensão nominal
-potencia_estagio_inicial_12,Initial step size step 12,03,253,1,INT32,ABCD,0.001,kvar,config,nao,0x00FC; var no aparelho (Sint32); referida à tensão nominal
-manobras_estagio_01,Switching cycles step 1,03,255,1,UINT32,ABCD,1,,status,nao,0x00FE; número de manobras do estágio
-manobras_estagio_02,Switching cycles step 2,03,257,1,UINT32,ABCD,1,,status,nao,0x0100; número de manobras do estágio
-manobras_estagio_03,Switching cycles step 3,03,259,1,UINT32,ABCD,1,,status,nao,0x0102; número de manobras do estágio
-manobras_estagio_04,Switching cycles step 4,03,261,1,UINT32,ABCD,1,,status,nao,0x0104; número de manobras do estágio
-manobras_estagio_05,Switching cycles step 5,03,263,1,UINT32,ABCD,1,,status,nao,0x0106; número de manobras do estágio
-manobras_estagio_06,Switching cycles step 6,03,265,1,UINT32,ABCD,1,,status,nao,0x0108; número de manobras do estágio
-manobras_estagio_07,Switching cycles step 7,03,267,1,UINT32,ABCD,1,,status,nao,0x010A; número de manobras do estágio
-manobras_estagio_08,Switching cycles step 8,03,269,1,UINT32,ABCD,1,,status,nao,0x010C; número de manobras do estágio
-manobras_estagio_09,Switching cycles step 9,03,271,1,UINT32,ABCD,1,,status,nao,0x010E; número de manobras do estágio
-manobras_estagio_10,Switching cycles step 10,03,273,1,UINT32,ABCD,1,,status,nao,0x0110; número de manobras do estágio
-manobras_estagio_11,Switching cycles step 11,03,275,1,UINT32,ABCD,1,,status,nao,0x0112; número de manobras do estágio
-manobras_estagio_12,Switching cycles step 12,03,277,1,UINT32,ABCD,1,,status,nao,0x0114; número de manobras do estágio
-alarmes_ativos,Alarm bitmask,03,702,1,UINT16,ABCD,1,,instantaneo,nao,"0x02BD; bit0 hunting, 1 sobrecorrente capacitor, 2 máx. manobras, 3 máx. horas, 4 temp. 2, 5 reservado, 6 perda de potência de estágio, 7 estágio defeituoso, 8 THDU, 9 controle, 10 sobrecorrente, 11 subcorrente, 12 tolerância de tensão; validade em 701"
-tensao_nominal_ff,Nominal voltage L-L,03,109,1,FLOAT32,ABCD,1,V,config,nao,0x006C; posição deduzida da tabela de parâmetros (PDF desalinhado): conferir
-relacao_tc,CT ratio,03,111,1,FLOAT32,ABCD,1,,config,nao,0x006E; posição deduzida (PDF desalinhado): conferir com o menu 100
-relacao_tp,PT ratio,03,113,1,FLOAT32,ABCD,1,,config,nao,0x0070; posição deduzida (PDF desalinhado): conferir com o menu 203
-fp_alvo,Target cos 1,03,119,1,FLOAT32,ABCD,1,,config,nao,"0x0076; -0,7...1,0...0,7 = 0,70 cap...1,00...0,70 ind; posição deduzida: conferir"
-fp_alvo_2,Target cos 2,03,121,1,FLOAT32,ABCD,1,,config,nao,0x0078; mesma codificação do cos alvo 1; posição deduzida: conferir
-potencia_reativa_offset,Q offset,03,127,1,FLOAT32,ABCD,0.001,kvar,config,nao,"0x007E; var no aparelho (-9999...9999 kvar, compensação do trafo); posição deduzida: conferir"
-identificador_produto,Product identifier,03,401,1,UINT16,ABCD,1,,config,nao,"0x0190; 17170 = VL6, 17171 = VL12"
+tensao_ff,U LL,03,501,1,FLOAT32,ABCD,1,V,instantaneo,sim,0x01F4; tensão entre fases medida (fases conforme parâmetros 205/206)
+tensao_fn,U LN,03,503,1,FLOAT32,ABCD,1,V,instantaneo,sim,0x01F6; fase-neutro (medida ou calculada conforme ligação L-L/L-N)
+corrente_a,Current,03,505,1,FLOAT32,ABCD,1,A,instantaneo,sim,0x01F8; corrente do TC único: fase A (L1) no TR-05; inclui o Q offset se configurado
+frequencia,Frequency,03,507,1,FLOAT32,ABCD,1,Hz,instantaneo,sim,0x01FA
+potencia_ativa_total,Active power P-sum,03,509,1,FLOAT32,ABCD,0.001,kW,instantaneo,sim,0x01FC; W no aparelho; calculada supondo sistema trifásico simétrico
+potencia_reativa_total,Reactive power Q-sum,03,511,1,FLOAT32,ABCD,0.001,kvar,instantaneo,sim,0x01FE; var no aparelho; trifásico simétrico; inclui Q offset
+potencia_aparente_total,Apparent power S-sum,03,513,1,FLOAT32,ABCD,0.001,kVA,instantaneo,sim,0x0200; VA no aparelho; trifásico simétrico; inclui Q offset
+potencia_reativa_faltante,Lacking reactive power Q,03,515,1,FLOAT32,ABCD,0.001,kvar,instantaneo,sim,0x0202; var no aparelho; reativo que falta para atingir o cos alvo
+cos_phi,Cos phi,03,517,1,FLOAT32,ABCD,1,,instantaneo,sim,0x0204; fator de deslocamento; sinal (indutivo/capacitivo) a conferir em campo
+fp_total,Power factor (P/S),03,519,1,FLOAT32,ABCD,1,,instantaneo,sim,0x0206; trifásico simétrico; sinal a conferir em campo
+fp_medio,Average power factor APF,03,521,1,FLOAT32,ABCD,1,,instantaneo,sim,0x0208; FP médio calculado pelo controlador
+tan_phi,Tan phi,03,523,1,FLOAT32,ABCD,1,,instantaneo,sim,0x020A
+temperatura_ambiente,Ambient temperature,03,525,1,FLOAT32,ABCD,1,°C,qualidade,sim,0x020C; sonda interna do controlador
+temperatura_maxima,Maximum temperature,03,527,1,FLOAT32,ABCD,1,°C,qualidade,sim,0x020E; máxima registrada
+thd_tensao,Total harmonic distortion THD U,03,529,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0210; da tensão medida; 0,0 = tensão baixa demais para calcular; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+sobrecarga_corrente_capacitor,Capacitor overload current ratio,03,531,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0212; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h03,Harmonics U 3. order,03,533,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0214; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h05,Harmonics U 5. order,03,535,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0216; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h07,Harmonics U 7. order,03,537,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0218; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h09,Harmonics U 9. order,03,539,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x021A; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h11,Harmonics U 11. order,03,541,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x021C; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h13,Harmonics U 13. order,03,543,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x021E; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h15,Harmonics U 15. order,03,545,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0220; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h17,Harmonics U 17. order,03,547,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0222; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+harmonica_tensao_h19,Harmonics U 19. order,03,549,1,FLOAT32,ABCD,1,%,qualidade,nao,"0x0224; em campo (TR-05, 2026-12-04) THD leu 0,044 com o MMW02 medindo 3,4 %: escala (fração x %) a confirmar no display"
+tempo_operacao,Operation hours,03,551,1,UINT32,ABCD,1,s,status,sim,0x0226; contador em segundos (nome do guia: Operation hours)
+reles_estado,Output relay bitmask,03,302,1,UINT16,ABCD,1,,instantaneo,sim,"0x012D; bit0..bit11 = estágios 1..12, bit12 = ventilador, bit13 = relé de alarme (1 = fechado); validade em 301 = 0x3FFF no VL12"
+estagios_fixos,Fix steps (1 = fix),03,202,1,UINT16,ABCD,1,,status,sim,0x00C9; bit0 = saída 1 ... bit11 = saída 12; validade em 201
+estagios_fixos_ligados,Fix steps on/off (1 = on),03,204,1,UINT16,ABCD,1,,status,sim,0x00CB; bit0 = saída 1 ... bit11 = saída 12; validade em 203
+estagios_defeituosos,Defective steps (1 = defective),03,206,1,UINT16,ABCD,1,,status,sim,0x00CD; bit0 = saída 1 ... bit11 = saída 12; validade em 205
+potencia_estagio_01,Current step size step 1,03,207,1,INT32,ABCD,0.001,kvar,status,sim,0x00CE; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_02,Current step size step 2,03,209,1,INT32,ABCD,0.001,kvar,status,sim,0x00D0; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_03,Current step size step 3,03,211,1,INT32,ABCD,0.001,kvar,status,sim,0x00D2; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_04,Current step size step 4,03,213,1,INT32,ABCD,0.001,kvar,status,sim,0x00D4; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_05,Current step size step 5,03,215,1,INT32,ABCD,0.001,kvar,status,sim,0x00D6; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_06,Current step size step 6,03,217,1,INT32,ABCD,0.001,kvar,status,sim,0x00D8; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_07,Current step size step 7,03,219,1,INT32,ABCD,0.001,kvar,status,sim,0x00DA; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_08,Current step size step 8,03,221,1,INT32,ABCD,0.001,kvar,status,sim,0x00DC; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_09,Current step size step 9,03,223,1,INT32,ABCD,0.001,kvar,status,sim,0x00DE; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_10,Current step size step 10,03,225,1,INT32,ABCD,0.001,kvar,status,sim,0x00E0; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_11,Current step size step 11,03,227,1,INT32,ABCD,0.001,kvar,status,sim,0x00E2; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_12,Current step size step 12,03,229,1,INT32,ABCD,0.001,kvar,status,sim,0x00E4; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_01,Initial step size step 1,03,231,1,INT32,ABCD,0.001,kvar,config,sim,0x00E6; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_02,Initial step size step 2,03,233,1,INT32,ABCD,0.001,kvar,config,sim,0x00E8; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_03,Initial step size step 3,03,235,1,INT32,ABCD,0.001,kvar,config,sim,0x00EA; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_04,Initial step size step 4,03,237,1,INT32,ABCD,0.001,kvar,config,sim,0x00EC; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_05,Initial step size step 5,03,239,1,INT32,ABCD,0.001,kvar,config,sim,0x00EE; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_06,Initial step size step 6,03,241,1,INT32,ABCD,0.001,kvar,config,sim,0x00F0; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_07,Initial step size step 7,03,243,1,INT32,ABCD,0.001,kvar,config,sim,0x00F2; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_08,Initial step size step 8,03,245,1,INT32,ABCD,0.001,kvar,config,sim,0x00F4; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_09,Initial step size step 9,03,247,1,INT32,ABCD,0.001,kvar,config,sim,0x00F6; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_10,Initial step size step 10,03,249,1,INT32,ABCD,0.001,kvar,config,sim,0x00F8; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_11,Initial step size step 11,03,251,1,INT32,ABCD,0.001,kvar,config,sim,0x00FA; var no aparelho (Sint32); referida à tensão nominal
+potencia_estagio_inicial_12,Initial step size step 12,03,253,1,INT32,ABCD,0.001,kvar,config,sim,0x00FC; var no aparelho (Sint32); referida à tensão nominal
+manobras_estagio_01,Switching cycles step 1,03,255,1,UINT32,ABCD,1,,status,sim,0x00FE; número de manobras do estágio
+manobras_estagio_02,Switching cycles step 2,03,257,1,UINT32,ABCD,1,,status,sim,0x0100; número de manobras do estágio
+manobras_estagio_03,Switching cycles step 3,03,259,1,UINT32,ABCD,1,,status,sim,0x0102; número de manobras do estágio
+manobras_estagio_04,Switching cycles step 4,03,261,1,UINT32,ABCD,1,,status,sim,0x0104; número de manobras do estágio
+manobras_estagio_05,Switching cycles step 5,03,263,1,UINT32,ABCD,1,,status,sim,0x0106; número de manobras do estágio
+manobras_estagio_06,Switching cycles step 6,03,265,1,UINT32,ABCD,1,,status,sim,0x0108; número de manobras do estágio
+manobras_estagio_07,Switching cycles step 7,03,267,1,UINT32,ABCD,1,,status,sim,0x010A; número de manobras do estágio
+manobras_estagio_08,Switching cycles step 8,03,269,1,UINT32,ABCD,1,,status,sim,0x010C; número de manobras do estágio
+manobras_estagio_09,Switching cycles step 9,03,271,1,UINT32,ABCD,1,,status,sim,0x010E; número de manobras do estágio
+manobras_estagio_10,Switching cycles step 10,03,273,1,UINT32,ABCD,1,,status,sim,0x0110; número de manobras do estágio
+manobras_estagio_11,Switching cycles step 11,03,275,1,UINT32,ABCD,1,,status,sim,0x0112; número de manobras do estágio
+manobras_estagio_12,Switching cycles step 12,03,277,1,UINT32,ABCD,1,,status,sim,0x0114; número de manobras do estágio
+alarmes_ativos,Alarm bitmask,03,702,1,UINT16,ABCD,1,,instantaneo,sim,"0x02BD; bit0 hunting, 1 sobrecorrente capacitor, 2 máx. manobras, 3 máx. horas, 4 temp. 2, 5 reservado, 6 perda de potência de estágio, 7 estágio defeituoso, 8 THDU, 9 controle, 10 sobrecorrente, 11 subcorrente, 12 tolerância de tensão; validade em 701"
+tensao_nominal_ff,Nominal voltage L-L,03,109,1,FLOAT32,ABCD,1,V,config,sim,0x006C; posição deduzida da tabela de parâmetros (PDF desalinhado): conferir
+relacao_tc,CT ratio,03,111,1,FLOAT32,ABCD,1,,config,sim,0x006E; posição deduzida (PDF desalinhado): conferir com o menu 100
+relacao_tp,PT ratio,03,113,1,FLOAT32,ABCD,1,,config,sim,0x0070; posição deduzida (PDF desalinhado): conferir com o menu 203
+fp_alvo,Target cos 1,03,119,1,FLOAT32,ABCD,1,,config,sim,"0x0076; -0,7...1,0...0,7 = 0,70 cap...1,00...0,70 ind; posição deduzida: conferir"
+fp_alvo_2,Target cos 2,03,121,1,FLOAT32,ABCD,1,,config,sim,0x0078; mesma codificação do cos alvo 1; posição deduzida: conferir
+potencia_reativa_offset,Q offset,03,127,1,FLOAT32,ABCD,0.001,kvar,config,sim,"0x007E; var no aparelho (-9999...9999 kvar, compensação do trafo); posição deduzida: conferir"
+identificador_produto,Product identifier,03,401,1,UINT16,ABCD,1,,config,sim,"0x0190; 17170 = VL6, 17171 = VL12"
