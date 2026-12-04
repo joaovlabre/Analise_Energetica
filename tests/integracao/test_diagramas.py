@@ -52,7 +52,8 @@ def test_unifilar_geral(cliente):
     assert banco["dispositivo_id"] == ids["SIM_SCH_VPL12"] and banco["icone"] == "schneider_vpl12"
     assert banco["fase_tc"] == "A" and banco["estagios"] == 12 and banco["potencia_kvar"] is None
     assert tr["TR-03"]["banco_capacitores"] is None
-    assert tr["TR-06"]["tensao_secundaria_kv"] is None and tr["TR-06"]["medidor"] is None  # placa a definir
+    assert tr["TR-06"]["tensao_secundaria_kv"] == 0.38 and tr["TR-06"]["ligacao"] == "Dyn1"
+    assert tr["TR-06"]["impedancia_pct"] is None and tr["TR-06"]["medidor"] is None  # Z e In a definir
     assert c.get("/api/diagramas/nao-existe").status_code == 404
     for pagina in ("/diagramas", "/diagramas/unifilar-geral"):
         r = c.get(pagina)
@@ -136,3 +137,42 @@ def test_linha_de_fases_exige_tres_grandezas(cliente, tmp_path):
     cfg.diagramas = [str(arq)]
     with pytest.raises(Exception):
         carregar_diagramas(cfg)
+
+
+def test_trafo_com_ccms():
+    from comum.diagramas import Transformador
+    t = Transformador.model_validate({
+        "nome": "TR-X",
+        "ccms": [
+            {"nome": "CCM1", "dispositivo": "A", "icone": "weg_mmw02"},
+            {"nome": "CCM5", "dispositivo": "B", "icone": "wago_2857"},
+        ],
+    })
+    assert [c.nome for c in t.ccms] == ["CCM1", "CCM5"] and t.medidor is None
+    assert all(c.grandeza == "potencia_ativa_total" for c in t.ccms)
+
+
+def test_ccms_validacao(tmp_path):
+    import yaml
+    from comum.config import carregar_config
+    from comum.diagramas import carregar_diagramas
+    cfg = carregar_config("config/dispositivos.simulador.yaml")
+    nomes = [d.nome for d in cfg.dispositivos][:2]
+    base = {"slug": "t", "nome": "t", "barra": {"nome": "B"}}
+    casos = {
+        "repetido": [{"nome": "CCM1", "dispositivo": nomes[0]}, {"nome": "CCM1", "dispositivo": nomes[1]}],
+        "grandezas": [{"nome": "CCM1", "dispositivo": nomes[0]},
+                      {"nome": "CCM2", "dispositivo": nomes[1], "grandeza": "corrente_a"}],
+        "inexistente": [{"nome": "CCM1", "dispositivo": "NAO_EXISTE"}],
+    }
+    for nome, ccms in casos.items():
+        arq = tmp_path / f"{nome}.yaml"
+        arq.write_text(yaml.safe_dump({**base, "transformadores": [{"nome": "TR", "ccms": ccms}]}), encoding="utf-8")
+        cfg.diagramas = [str(arq)]
+        with pytest.raises(ValueError):
+            carregar_diagramas(cfg)
+    ok = tmp_path / "ok.yaml"
+    ok.write_text(yaml.safe_dump({**base, "transformadores": [{"nome": "TR", "ccms": [
+        {"nome": "CCM1", "dispositivo": nomes[0]}, {"nome": "CCM5", "dispositivo": nomes[1]}]}]}), encoding="utf-8")
+    cfg.diagramas = [str(ok)]
+    assert len(carregar_diagramas(cfg)[0].transformadores[0].ccms) == 2

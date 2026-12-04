@@ -1,0 +1,57 @@
+grandeza,descricao,funcao,endereco,base,tipo,word_order,escala,unidade,grupo,verificado,obs
+status_palavra,Status word 1,04,0,0,UINT16,ABCD,1,,status,sim,"0x0000; a palavra de status fica na word ALTA do registro de 4 bytes (lido 0490 0000 em campo, 2026-12-04). bit0 transitório; bits 2/3/4 subtensão/sobretensão/sobrecorrente L1, 5/6/7 L2, 8/9/10 L3; bit11 tamper; bit12 sequência de fase invertida; bit13 S0"
+corrente_a,RMS Current L1,04,2,0,FLOAT32,ABCD,1,A,instantaneo,sim,"0x0002; conferida com alicate amperímetro (2026-12-04, ~300 A por fase)"
+corrente_b,RMS Current L2,04,4,0,FLOAT32,ABCD,1,A,instantaneo,sim,"0x0004; conferida com alicate amperímetro (2026-12-04, ~300 A por fase)"
+corrente_c,RMS Current L3,04,6,0,FLOAT32,ABCD,1,A,instantaneo,sim,"0x0006; conferida com alicate amperímetro (2026-12-04, ~300 A por fase)"
+corrente_n,RMS Current N,04,8,0,FLOAT32,ABCD,1,A,instantaneo,nao,0x0008; lê 0 A em campo: confirmar se há TC no neutro
+tensao_an,RMS Voltage L1-N,04,10,0,FLOAT32,ABCD,1,V,instantaneo,sim,0x000A
+tensao_bn,RMS Voltage L2-N,04,12,0,FLOAT32,ABCD,1,V,instantaneo,sim,0x000C
+tensao_cn,RMS Voltage L3-N,04,14,0,FLOAT32,ABCD,1,V,instantaneo,sim,0x000E
+tensao_ab,RMS Voltage L1-L2,04,16,0,FLOAT32,ABCD,1,V,instantaneo,sim,0x0010
+tensao_ca,RMS Voltage L1-L3,04,18,0,FLOAT32,ABCD,1,V,instantaneo,sim,0x0012; manual: L1-L3 (mesmo módulo de L3-L1)
+tensao_bc,RMS Voltage L2-L3,04,20,0,FLOAT32,ABCD,1,V,instantaneo,sim,0x0014
+potencia_ativa_a,Active Power L1,04,22,0,FLOAT32,ABCD,0.001,kW,instantaneo,sim,0x0016; W no aparelho
+potencia_ativa_b,Active Power L2,04,24,0,FLOAT32,ABCD,0.001,kW,instantaneo,sim,0x0018; W no aparelho
+potencia_ativa_c,Active Power L3,04,26,0,FLOAT32,ABCD,0.001,kW,instantaneo,sim,0x001A; W no aparelho
+potencia_aparente_a,Apparent Power L1,04,28,0,FLOAT32,ABCD,0.001,kVA,instantaneo,sim,0x001C; VA no aparelho
+potencia_aparente_b,Apparent Power L2,04,30,0,FLOAT32,ABCD,0.001,kVA,instantaneo,sim,0x001E; VA no aparelho
+potencia_aparente_c,Apparent Power L3,04,32,0,FLOAT32,ABCD,0.001,kVA,instantaneo,sim,0x0020; VA no aparelho
+potencia_reativa_a,Reactive Power L1,04,34,0,FLOAT32,ABCD,0.001,kvar,instantaneo,sim,0x0022; var no aparelho
+potencia_reativa_b,Reactive Power L2,04,36,0,FLOAT32,ABCD,0.001,kvar,instantaneo,sim,0x0024; var no aparelho
+potencia_reativa_c,Reactive Power L3,04,38,0,FLOAT32,ABCD,0.001,kvar,instantaneo,sim,0x0026; var no aparelho
+potencia_ativa_total,Active Power total,04,40,0,FLOAT32,ABCD,0.001,kW,instantaneo,sim,0x0028; W no aparelho; positiva = consumo (quadrantes I e IV)
+potencia_reativa_total,Reactive Power total,04,42,0,FLOAT32,ABCD,0.001,kvar,instantaneo,sim,0x002A; var no aparelho
+potencia_aparente_total,Apparent Power total,04,44,0,FLOAT32,ABCD,0.001,kVA,instantaneo,sim,0x002C; VA no aparelho
+frequencia_a,Line frequency L1,04,46,0,FLOAT32,ABCD,1,Hz,instantaneo,sim,0x002E
+frequencia_b,Line frequency L2,04,48,0,FLOAT32,ABCD,1,Hz,instantaneo,sim,0x0030
+frequencia_c,Line frequency L3,04,50,0,FLOAT32,ABCD,1,Hz,instantaneo,sim,0x0032
+angulo_fase_a,Phase angle phi L1,04,52,0,FLOAT32,ABCD,1,°,qualidade,sim,0x0034
+angulo_fase_b,Phase angle phi L2,04,54,0,FLOAT32,ABCD,1,°,qualidade,sim,0x0036
+angulo_fase_c,Phase angle phi L3,04,56,0,FLOAT32,ABCD,1,°,qualidade,sim,0x0038
+cos_phi_a,cos phi L1,04,58,0,FLOAT32,ABCD,1,,instantaneo,sim,0x003A; só a fundamental; sinal + = importação de potência ativa
+cos_phi_b,cos phi L2,04,60,0,FLOAT32,ABCD,1,,instantaneo,sim,0x003C; só a fundamental; sinal + = importação de potência ativa
+cos_phi_c,cos phi L3,04,62,0,FLOAT32,ABCD,1,,instantaneo,sim,0x003E; só a fundamental; sinal + = importação de potência ativa
+fp_a,Power Factor PF L1,04,64,0,FLOAT32,ABCD,1,,instantaneo,sim,0x0040; PF = P/S com harmônicas; sinal + = importação
+fp_b,Power Factor PF L2,04,66,0,FLOAT32,ABCD,1,,instantaneo,sim,0x0042; PF = P/S com harmônicas; sinal + = importação
+fp_c,Power Factor PF L3,04,68,0,FLOAT32,ABCD,1,,instantaneo,sim,0x0044; PF = P/S com harmônicas; sinal + = importação
+fp_lf_a,Power Factor LF L1,04,70,0,FLOAT32,ABCD,1,,instantaneo,nao,"0x0046; LF = sinal(Q)·|P|/S: + indutivo, - capacitivo; pode oscilar ±1 com Q muito baixo; em campo deu sinal negativo em L1 e L3 com Q positivo: não usar para alarme (usar fp_ e cos_phi_)"
+fp_lf_b,Power Factor LF L2,04,72,0,FLOAT32,ABCD,1,,instantaneo,nao,"0x0048; LF = sinal(Q)·|P|/S: + indutivo, - capacitivo; pode oscilar ±1 com Q muito baixo; em campo deu sinal negativo em L1 e L3 com Q positivo: não usar para alarme (usar fp_ e cos_phi_)"
+fp_lf_c,Power Factor LF L3,04,74,0,FLOAT32,ABCD,1,,instantaneo,nao,"0x004A; LF = sinal(Q)·|P|/S: + indutivo, - capacitivo; pode oscilar ±1 com Q muito baixo; em campo deu sinal negativo em L1 e L3 com Q positivo: não usar para alarme (usar fp_ e cos_phi_)"
+thd_corrente_a,Distortion Factor THD Current,04,210,0,FLOAT32,ABCD,A_VERIFICAR,%,qualidade,nao,"0x00D2; da fase escolhida no parâmetro 30 (Lsel, padrão L1); em campo (2026-12-04) leu 400 % (0x43C7FFFE) nos dois: valor de saturação, fora de uso até entender"
+thd_tensao_a,Distortion Factor THD Voltage,04,212,0,FLOAT32,ABCD,A_VERIFICAR,%,qualidade,nao,"0x00D4; da fase escolhida no parâmetro 30 (Lsel, padrão L1); em campo (2026-12-04) leu 400 % (0x43C7FFFE) nos dois: valor de saturação, fora de uso até entender"
+fp_total,Power Factor PF Total,04,226,0,FLOAT32,ABCD,1,,instantaneo,sim,0x00E2; PF = P/S total; sinal + = importação
+energia_ativa_liquida,Active Energy total,04,178,0,INT32,ABCD,1,kWh,energia,sim,0x00B2; INTEGER de 32 bits; firmware 3 lido em campo (2026-12-04) => kWh/kvarh (Wh/varh só no firmware < 3.0). Resolução de 1 kWh; acumula no primário só com a relação de TC configurada no módulo
+energia_ativa_importada,Active Energy import total,04,180,0,INT32,ABCD,1,kWh,energia,sim,"0x00B4; INTEGER de 32 bits; firmware 3 lido em campo (2026-12-04) => kWh/kvarh (Wh/varh só no firmware < 3.0). Resolução de 1 kWh; acumula no primário só com a relação de TC configurada no módulo; incremento conferido com a potência média (16 kWh medidos x 17,3 kWh esperados em 6 min, 2026-12-04)"
+energia_ativa_exportada,Active Energy export total,04,182,0,INT32,ABCD,1,kWh,energia,sim,0x00B6; INTEGER de 32 bits; firmware 3 lido em campo (2026-12-04) => kWh/kvarh (Wh/varh só no firmware < 3.0). Resolução de 1 kWh; acumula no primário só com a relação de TC configurada no módulo
+energia_reativa_liquida,Reactive Energy total,04,184,0,INT32,ABCD,1,kvarh,energia,sim,0x00B8; INTEGER de 32 bits; firmware 3 lido em campo (2026-12-04) => kWh/kvarh (Wh/varh só no firmware < 3.0). Resolução de 1 kWh; acumula no primário só com a relação de TC configurada no módulo
+energia_reativa_indutiva,Reactive Energy inductive total,04,186,0,INT32,ABCD,1,kvarh,energia,sim,0x00BA; INTEGER de 32 bits; firmware 3 lido em campo (2026-12-04) => kWh/kvarh (Wh/varh só no firmware < 3.0). Resolução de 1 kWh; acumula no primário só com a relação de TC configurada no módulo
+energia_reativa_capacitiva,Reactive Energy capacitive total,04,188,0,INT32,ABCD,1,kvarh,energia,sim,0x00BC; INTEGER de 32 bits; firmware 3 lido em campo (2026-12-04) => kWh/kvarh (Wh/varh só no firmware < 3.0). Resolução de 1 kWh; acumula no primário só com a relação de TC configurada no módulo
+identificacao_produto_fw,Product-ID (byte alto) e FW-ID (byte baixo),03,0,0,UINT16,ABCD,1,,config,sim,"0x0000; byte alto = 0x36 no 2857-570/024-005; byte baixo = versão de firmware (define Wh x kWh nas energias); lido 0x3603 em campo (produto 0x36, firmware 3)"
+identificacao_hw,HW-ID (byte alto),03,1,0,UINT16,ABCD,1,,config,sim,0x0001; versão de hardware
+parametros_1,Parameter set 1 (bitmask),03,78,0,UINT16,ABCD,1,,config,sim,"0x004E; bits 12-15 = relação de TC ativa em L1, L2, L3 e N"
+relacao_tc_a,"Current transformer ratio divisor, phase 1",03,88,0,UINT16,ABCD,1,,config,sim,0x0058; divisor da relação do TC (só vale com o bit do parâmetro 2 ativo); máx. 2500
+relacao_tc_b,"Current transformer ratio divisor, phase 2",03,89,0,UINT16,ABCD,1,,config,sim,0x0059; divisor da relação do TC (só vale com o bit do parâmetro 2 ativo); máx. 2500
+relacao_tc_c,"Current transformer ratio divisor, phase 3",03,90,0,UINT16,ABCD,1,,config,sim,0x005A; divisor da relação do TC (só vale com o bit do parâmetro 2 ativo); máx. 2500
+relacao_tc_n,"Current transformer ratio divisor, neutral",03,91,0,UINT16,ABCD,1,,config,sim,0x005B
+relacao_tp,Voltage transformer ratio divisor,03,92,0,UINT16,ABCD,1,,config,sim,0x005C; 1 = sem TP
+topologia,Topology,03,95,0,UINT16,ABCD,1,,config,sim,0x005F; 0 = 4 fios (estrela); 1 = 3 fios; 4 = 3 fios Aron; 5 = monofásico. Valores só são todos medidos em 4 fios

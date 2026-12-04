@@ -23,7 +23,7 @@ class LinhaFases(BaseModel):
 
 class MedidorDiagrama(BaseModel):
     dispositivo: str  # nome do dispositivo em dispositivos.yaml
-    icone: Literal["schneider_em3261", "weg_mmw02", "schneider_apf", "schneider_vpl12", "generico"] = "generico"
+    icone: Literal["schneider_em3261", "weg_mmw02", "schneider_apf", "schneider_vpl12", "wago_2857", "generico"] = "generico"
     grandeza: str = "potencia_ativa_total"
     unidade_exibicao: str | None = None  # ex.: W (converte de kW só na tela); o valor fica sempre ao lado do ícone
     # se preenchida, a caixa ao lado do ícone mostra uma tabela A/B/C (fonte menor) em vez do valor único
@@ -42,6 +42,11 @@ class BancoCapacitoresDiagrama(MedidorDiagrama):
     potencia_kvar: float | None = None  # potência total do banco; nulo = "a definir"
 
 
+class CCMDiagrama(MedidorDiagrama):
+    """Saída do secundário para um CCM, com medidor próprio. A soma das saídas é o total do trafo."""
+    nome: str  # ex.: CCM1
+
+
 class Transformador(BaseModel):
     nome: str
     area: str | None = None  # área / fábrica que o trafo alimenta (ex.: Ruminantes), mostrada abaixo do nome
@@ -56,6 +61,9 @@ class Transformador(BaseModel):
     # filtro ativo de harmônicos (ou outro equipamento em derivação) ligado no secundário
     filtro: FiltroDiagrama | None = None
     banco_capacitores: BancoCapacitoresDiagrama | None = None
+    # secundário dividido em CCMs, cada um com o seu medidor (em vez de um medidor geral do trafo);
+    # a tela mostra a soma da grandeza dos CCMs como total do trafo (medidor virtual)
+    ccms: list[CCMDiagrama] = Field(default_factory=list)
 
 
 class Barra(BaseModel):
@@ -79,9 +87,17 @@ def carregar_diagramas(cfg: Config) -> list[Diagrama]:
         with Path(caminho).open(encoding="utf-8") as f:
             d = Diagrama.model_validate(yaml.safe_load(f))
         for t in d.transformadores:
-            for papel, eq in (("medidor", t.medidor), ("filtro", t.filtro), ("banco_capacitores", t.banco_capacitores)):
+            equipamentos = [("medidor", t.medidor), ("filtro", t.filtro), ("banco_capacitores", t.banco_capacitores)]
+            equipamentos += [(f"medidor do {c.nome}", c) for c in t.ccms]
+            for papel, eq in equipamentos:
                 if eq and eq.dispositivo not in nomes:
                     raise ValueError(f"diagrama '{d.slug}': {t.nome} usa o {papel} '{eq.dispositivo}', que não está em dispositivos")
+            if t.ccms and t.medidor:
+                raise ValueError(f"diagrama '{d.slug}': {t.nome} tem medidor geral e ccms; use um ou outro")
+            if len({c.nome for c in t.ccms}) != len(t.ccms):
+                raise ValueError(f"diagrama '{d.slug}': {t.nome} tem CCM repetido")
+            if len({c.grandeza for c in t.ccms}) > 1:
+                raise ValueError(f"diagrama '{d.slug}': os CCMs do {t.nome} precisam mostrar a mesma grandeza para somar")
             if t.filtro and t.filtro.tc_do_medidor and not t.medidor:
                 raise ValueError(f"diagrama '{d.slug}': {t.nome} tem filtro com tc_do_medidor, mas não tem medidor")
         if any(x.slug == d.slug for x in saida):

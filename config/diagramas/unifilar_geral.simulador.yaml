@@ -83,4 +83,7 @@ transformadores:
   - nome: TR-06
     potencia_kva: 1000
     tensao_primaria_kv: 13.8     # ligado à barra geral de 13,8 kV
-    # a definir (placa do trafo): tensão secundária, impedância, ligação e In primária
+    tensao_secundaria_kv: 0.38
+    tensao_secundaria_fn_kv: 0.22
+    ligacao: Dyn1
+    # a definir (placa do trafo): impedância e In primária

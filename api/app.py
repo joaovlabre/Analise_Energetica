@@ -56,6 +56,9 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
     app.state.engine = engine
     hierarquia = carregar_hierarquia(cfg)
     diagramas = {d.slug: d for d in carregar_diagramas(cfg)}
+    # sem leitura boa há mais que isso = valor antigo (coletor parado ou dispositivo fora): não mostrar como "online"
+    taxas_vivo = [t.leitura_s for g, t in cfg.coleta.taxas.items() if g in ("instantaneo", "energia", "demanda", "qualidade")]
+    limite_vivo = timedelta(seconds=3 * max(taxas_vivo or [60.0]))
     # dispositivos que aparecem como filtro num diagrama abrem a tela própria do filtro
     filtros = {
         t.filtro.dispositivo: dict(transformador=t.nome, potencia_kva=t.potencia_kva,
@@ -64,6 +67,16 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
     }
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     templates = Jinja2Templates(directory=WEB / "templates")
+
+    def estatico(nome: str) -> str:
+        """URL de um arquivo de web/static com a versão = data de modificação: o navegador baixa de novo quando muda."""
+        try:
+            versao = int((WEB / "static" / nome).stat().st_mtime)
+        except OSError:
+            versao = 0
+        return f"/static/{nome}?v={versao}"
+
+    templates.env.globals["estatico"] = estatico
 
     # ------------------------------------------------------------------ API
     @app.get("/api/saude")
@@ -243,6 +256,8 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             for papel in ("medidor", "filtro", "banco_capacitores"):
                 if t[papel]:
                     t[papel]["dispositivo_id"] = ids.get(t[papel]["dispositivo"])
+            for c in t["ccms"]:
+                c["dispositivo_id"] = ids.get(c["dispositivo"])
         return dados
 
     @app.post("/api/ao_vivo")
@@ -257,13 +272,21 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                 if not isinstance(disp_id, int):
                     continue
                 est = con.execute(select(S.c.online, S.c.ts_ultima_ok_utc).where(S.c.dispositivo_id == disp_id)).first()
+                ativo = con.execute(select(E.dispositivo.c.ativo).where(E.dispositivo.c.id == disp_id)).scalar()
+                online = est.online if est else None
+                situacao = None
+                if ativo is False:
+                    online, situacao = False, "desativado"
+                elif online and (est.ts_ultima_ok_utc is None or agora_utc() - est.ts_ultima_ok_utc > limite_vivo):
+                    online, situacao = False, "sem leitura recente"
                 linhas = con.execute(select(V).where(V.c.dispositivo_id == disp_id, V.c.grandeza.in_(grandezas))).mappings().all() if grandezas else []
                 ativos = con.execute(
                     select(A.c.descricao, A.c.grandeza, A.c.severidade, A.c.ts_inicio_utc)
                     .where(A.c.dispositivo_id == disp_id, A.c.ts_fim_utc.is_(None)).order_by(A.c.ts_inicio_utc)
                 ).mappings().all()
                 saida[str(disp_id)] = dict(
-                    online=est.online if est else None,
+                    online=online,
+                    situacao=situacao,
                     ultima_ok=_iso(est.ts_ultima_ok_utc) if est else None,
                     valores={l["grandeza"]: dict(valor=l["valor"], unidade=l["unidade"], qualidade=l["qualidade"], ts=_iso(l["ts_utc"])) for l in linhas},
                     alarmes=[dict(descricao=a["descricao"], grandeza=a["grandeza"], severidade=a["severidade"], desde=_iso(a["ts_inicio_utc"])) for a in ativos],

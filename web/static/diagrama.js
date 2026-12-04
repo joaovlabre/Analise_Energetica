@@ -96,6 +96,30 @@ const ICONES = {
     g.appendChild(texto(cx + 22, cy - 5, "OK", { "font-size": 4, fill: "#c9cdd1" }));
     return { largura: 104, altura: 104 };
   },
+  // WAGO 2857-570/024-005: módulo estreito de trilho DIN (sem display), cinza-claro, bornes de tensão/corrente
+  // em cima e embaixo, LEDs de estado na frente e dois RJ-45 (RS-485 IN/OUT).
+  wago_2857(g) {
+    g.appendChild(el("rect", { x: 0, y: 0, width: 72, height: 116, rx: 5, fill: "#eef0f1", stroke: "#9aa3a8", "stroke-width": 1.5 }));
+    // bornes superiores (tensão) e inferiores (corrente)
+    [0, 1, 2, 3].forEach(i => {
+      g.appendChild(el("rect", { x: 8 + i * 15, y: 6, width: 11, height: 12, rx: 2, fill: "#ff8f1c", stroke: "#c56a10", "stroke-width": 0.8 }));
+      g.appendChild(el("rect", { x: 8 + i * 15, y: 98, width: 11, height: 12, rx: 2, fill: "#ff8f1c", stroke: "#c56a10", "stroke-width": 0.8 }));
+    });
+    // painel frontal escuro com LEDs
+    g.appendChild(el("rect", { x: 10, y: 26, width: 52, height: 38, rx: 3, fill: "#5f6a70" }));
+    g.appendChild(texto(15, 36, "3~ 5 A", { "font-size": 7, fill: "#e8ecee", "font-weight": 600 }));
+    [["#3dbb5c", "RUN"], ["#ffcc33", "COM"], ["#e05545", "ERR"]].forEach(([cor, rot], i) => {
+      g.appendChild(el("circle", { cx: 19, cy: 45 + i * 7, r: 2.4, fill: cor, class: "led" }));
+      g.appendChild(texto(25, 47.5 + i * 7, rot, { "font-size": 5.5, fill: "#e8ecee" }));
+    });
+    // RJ-45 IN / OUT
+    [0, 1].forEach(i => {
+      g.appendChild(el("rect", { x: 12 + i * 26, y: 70, width: 20, height: 16, rx: 2, fill: "#2f3538" }));
+      g.appendChild(el("rect", { x: 17 + i * 26, y: 74, width: 10, height: 6, fill: "#9aa3a8" }));
+    });
+    g.appendChild(texto(14, 93, "IN    OUT", { "font-size": 5.5, fill: "#5f676d" }));
+    return { largura: 72, altura: 116 };
+  },
   generico(g) {
     g.appendChild(el("rect", { x: 0, y: 0, width: 90, height: 90, rx: 6, fill: "#eceff1", stroke: "#90a4ae" }));
     g.appendChild(el("rect", { x: 10, y: 14, width: 70, height: 30, rx: 2, fill: "#cfd8dc" }));
@@ -109,17 +133,20 @@ function desenharUnifilar(svg, d) {
   const n = d.transformadores.length;
   const passo = 260, x0 = 210, yBarra = 120, extraFiltro = 330, xFiltro = 250;
   // trafo com filtro ativo e/ou banco de capacitores ganha uma coluna a mais à direita para cada derivação
-  const extra = t => (t.filtro ? extraFiltro : 0) + (t.banco_capacitores ? extraFiltro : 0);
+  const passoCcm = 250;  // distância entre as saídas de CCM de um mesmo trafo
+  const extra = t => (t.filtro ? extraFiltro : 0) + (t.banco_capacitores ? extraFiltro : 0)
+    + ((t.ccms || []).length > 1 ? (t.ccms.length - 1) * passoCcm + 60 : 0);
   const xs = [];
   let xAtual = x0;
   d.transformadores.forEach(t => { xs.push(xAtual); xAtual += passo + extra(t); });
   const ultimo = d.transformadores[n - 1];
   const xUltimo = n ? xs[n - 1] : x0;
   const largura = xUltimo + 230 + (ultimo ? extra(ultimo) : 0);
-  const altura = 520;
+  const altura = d.transformadores.some(t => (t.ccms || []).length) ? 545 : 520;
   svg.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
   svg.innerHTML = "";
   const medidores = [];
+  const totais = [];  // total do trafo = soma dos medidores dos CCMs (medidor virtual)
 
   // entrada e barra
   const xIni = 70, xFim = xUltimo + 90;
@@ -140,8 +167,27 @@ function desenharUnifilar(svg, d) {
     // símbolo do transformador: dois enrolamentos
     g.appendChild(el("circle", { cx, cy: 206, r: 26, class: "enrolamento" }));
     g.appendChild(el("circle", { cx, cy: 244, r: 26, class: "enrolamento" }));
-    g.appendChild(el("line", { x1: cx, y1: 270, x2: cx, y2: 330, class: "linha-bt" }));
-    g.appendChild(el("path", { d: `M ${cx - 6} 322 L ${cx} 334 L ${cx + 6} 322`, class: "linha-bt", fill: "none" }));
+    const ccms = t.ccms || [];
+    if (ccms.length) {
+      // barramento de BT com uma saída por CCM (cada uma com TC e medidor próprios)
+      const xFimBt = cx + (ccms.length - 1) * passoCcm;
+      g.appendChild(el("line", { x1: cx, y1: 270, x2: cx, y2: 300, class: "linha-bt" }));
+      if (ccms.length > 1) g.appendChild(el("line", { x1: cx, y1: 300, x2: xFimBt, y2: 300, class: "linha-bt" }));
+      ccms.forEach((c, k) => {
+        const xc = cx + k * passoCcm;
+        g.appendChild(el("circle", { cx: xc, cy: 300, r: 3.5, class: "no" }));
+        g.appendChild(el("line", { x1: xc, y1: 300, x2: xc, y2: 352, class: "linha-bt" }));
+        g.appendChild(el("path", { d: `M ${xc - 6} 344 L ${xc} 356 L ${xc + 6} 344`, class: "linha-bt", fill: "none" }));
+        g.appendChild(texto(xc + 10, 352, c.nome, { class: "rotulo forte" }));
+        g.appendChild(el("circle", { cx: xc, cy: 318, r: 7, class: "tc" }));
+        g.appendChild(el("line", { x1: xc - 7, y1: 318, x2: xc - 30, y2: 318, class: "ligacao-medicao" }));
+        g.appendChild(el("line", { x1: xc - 30, y1: 318, x2: xc - 30, y2: 372, class: "ligacao-medicao" }));
+        medidores.push(equipamento(g, c, xc - 30, 372));
+      });
+    } else {
+      g.appendChild(el("line", { x1: cx, y1: 270, x2: cx, y2: 330, class: "linha-bt" }));
+      g.appendChild(el("path", { d: `M ${cx - 6} 322 L ${cx} 334 L ${cx + 6} 322`, class: "linha-bt", fill: "none" }));
+    }
     // rótulos
     const xr = cx + 34;
     const volts = v => v === null || v === undefined ? null : (v < 1 ? `${Math.round(v * 1000)}` : kv(v));
@@ -156,7 +202,13 @@ function desenharUnifilar(svg, d) {
       [t.corrente_nominal_primaria_a ? `In ${kv(t.corrente_nominal_primaria_a)} A (13,8 kV)` : "", "rotulo pequeno"],
     ];
     linhas.forEach(([txt, cls], i) => txt && g.appendChild(texto(xr, 196 + i * 15, txt, { class: cls })));
-    if (sec) g.appendChild(texto(cx + 10, 318, sec, { class: "rotulo pequeno" }));
+    if (sec && !ccms.length) g.appendChild(texto(cx + 10, 318, sec, { class: "rotulo pequeno" }));
+    if (ccms.length) {
+      const tTotal = texto(xr, 286, "Total: —", { class: "rotulo forte total-trafo" });
+      tTotal.appendChild(el("title", {}, [`Soma de ${ccms.map(c => c.nome).join(" + ")} (${SGE.rotulo(ccms[0].grandeza)})`]));
+      g.appendChild(tTotal);
+      totais.push({ t, texto: tTotal, ccms });
+    }
 
     if (t.medidor) {
       // TC no secundário e ligação tracejada até o medidor
@@ -207,7 +259,25 @@ function desenharUnifilar(svg, d) {
     }
     svg.appendChild(g);
   });
+  medidores.totais = totais;
   return medidores;
+}
+
+// Total do trafo = soma da grandeza dos medidores dos CCMs. Só soma com todos comunicando e com qualidade ok:
+// parcial é mostrado como "incompleto", nunca como total.
+function atualizarTotais(totais, vivo) {
+  for (const { texto: tx, ccms } of totais || []) {
+    let soma = 0, unidade = "", faltam = [];
+    for (const c of ccms) {
+      const est = vivo[String(c.dispositivo_id)];
+      const lido = est && est.online !== false && est.valores[c.grandeza];
+      if (!lido || lido.qualidade !== "ok") { faltam.push(c.nome); continue; }  // offline/desativado/antigo não entra
+      soma += lido.valor; unidade = lido.unidade || unidade;
+    }
+    const rot = `Total ${ccms.map(c => c.nome).join("+")}`;
+    tx.firstChild.nodeValue = faltam.length ? `${rot}: incompleto (sem ${faltam.join(", ")})` : `${rot}: ${SGE.num(soma, 1)} ${unidade}`;
+    tx.classList.toggle("indefinido", faltam.length > 0);
+  }
 }
 
 // Ícone clicável de um equipamento (medidor ou filtro), centrado em xCentro, com o valor ao lado.
@@ -291,7 +361,7 @@ function atualizarMedidores(medidores, vivo) {
       txt = SGE.num(c.valor, c.unidade === "W" ? 0 : 2);
       unid = c.unidade;
     }
-    const estado = online === false ? "sem comunicação" : (ruim ? `qualidade: ${lido.qualidade}` : (lido ? SGE.dataHora(lido.ts).split(" ")[1] || "" : "sem leitura"));
+    const estado = online === false ? ((est && est.situacao) || "sem comunicação") : (ruim ? `qualidade: ${lido.qualidade}` : (lido ? SGE.dataHora(lido.ts).split(" ")[1] || "" : "sem leitura"));
     gm.querySelector(".estado").textContent = estado;
     lateral.querySelector(".valor-lateral").textContent = `${txt} ${unid}`.trim();
     dica.textContent = `${m.dispositivo} · ${SGE.rotulo(m.grandeza)}: ${txt} ${unid}` + (lido ? ` · lido em ${SGE.dataHora(lido.ts)}` : "") + textoAlarmes + "\nClique para abrir a tela do equipamento";
@@ -312,7 +382,7 @@ function atualizarTabelaFases(m, gm, celulas, dica, est, online, textoAlarmes = 
     linhasDica.push(`${c.rotulo} ${c.fase}: ${txt}${lido && lido.unidade ? " " + lido.unidade : ""}`);
   }
   gm.classList.toggle("qualidade-ruim", algumRuim);
-  gm.querySelector(".estado").textContent = online === false ? "sem comunicação"
+  gm.querySelector(".estado").textContent = online === false ? ((est && est.situacao) || "sem comunicação")
     : (algumRuim ? "qualidade: verificar" : (maisRecente ? SGE.dataHora(maisRecente).split(" ")[1] || "" : "sem leitura"));
   dica.textContent = `${m.dispositivo}\n${linhasDica.join("\n")}` + (maisRecente ? `\nlido em ${SGE.dataHora(maisRecente)}` : "") + textoAlarmes + "\nClique para abrir a tela do equipamento";
 }
@@ -330,7 +400,9 @@ async function iniciarDiagrama(svg, slug) {
   async function ciclo() {
     try {
       const r = await fetch("/api/ao_vivo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ itens }) });
-      atualizarMedidores(medidores, r.ok ? await r.json() : {});
+      const vivo = r.ok ? await r.json() : {};
+      atualizarMedidores(medidores, vivo);
+      atualizarTotais(medidores.totais, vivo);
     } catch (e) { console.error(e); }
   }
   await ciclo();

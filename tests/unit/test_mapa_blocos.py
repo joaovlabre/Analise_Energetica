@@ -48,10 +48,20 @@ def test_base0_mantida():
     assert weg["tensao_an"].funcao == 4
 
 
-def test_a_verificar_nao_utilizavel():
+def test_a_verificar_nao_utilizavel(tmp_path):
+    arq = _mapa(tmp_path, ["e64,E,04,12008,0,INT64,ABCD,A_VERIFICAR,A_VERIFICAR,energia,nao,",
+                           "e32,E,04,304,0,FLOAT32,ABCD,1,kWh,energia,nao,"])
+    pontos = {p.grandeza: p for p in carregar_mapa(arq)}
+    assert not pontos["e64"].utilizavel
+    assert pontos["e32"].utilizavel
+
+
+def test_energia_64_bits_do_mmw02():
+    """Tabela de 64 bits do MMW02: FLOAT64 em Wh com as words invertidas (conferido em campo, 2026-12-04)."""
     weg = {p.grandeza: p for p in carregar_mapa(MAPA_WEG)}
-    assert not weg["energia_ativa_importada_64"].utilizavel
-    assert weg["energia_ativa_importada"].utilizavel
+    p = weg["energia_ativa_importada"]
+    assert (p.tipo, p.word_order, p.escala, p.unidade) == ("FLOAT64", "CDAB", 0.001, "kWh") and p.utilizavel
+    assert weg["fp_caracteristica_total"].tipo == "INT32"
 
 
 def test_unidade_vazia_e_adimensional():

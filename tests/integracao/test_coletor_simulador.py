@@ -72,7 +72,7 @@ async def test_ciclo_completo_grava_valores(ambiente):
         valores = await c.ciclo()
         assert valores, f"{c.cfg_disp.nome} não leu nada"
         assert c.estado.online is True
-    # pontos A_VERIFICAR ficam fora; todos os utilizáveis foram lidos
+    # todos os pontos utilizáveis foram lidos
     weg = coletor.dispositivos[0]
     with engine.connect() as con:
         n = con.execute(
@@ -84,8 +84,8 @@ async def test_ciclo_completo_grava_valores(ambiente):
         v = dict(con.execute(select(E.valor_atual.c.grandeza, E.valor_atual.c.valor).where(E.valor_atual.c.dispositivo_id == weg.dispositivo_id)).all())
     assert 200 < v["tensao_an"] < 240
     assert 59 < v["frequencia"] < 61
-    assert v["energia_ativa_importada"] == pytest.approx(1_234_567, rel=1e-4)
-    assert "energia_ativa_importada_64" not in v
+    assert v["energia_ativa_importada_32"] == pytest.approx(1_234_567, rel=1e-4)
+    assert v["energia_ativa_importada"] == pytest.approx(1_234_567, rel=1e-6)  # FLOAT64 Wh, words invertidas (usada no consumo)
     sch = coletor.dispositivos[1]
     with engine.connect() as con:
         e = con.execute(select(E.valor_atual.c.valor, E.valor_atual.c.unidade).where(
