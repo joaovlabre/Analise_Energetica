@@ -44,10 +44,9 @@ const MED = (() => {
   const primeiro = (pn, ...nomes) => { for (const n of nomes) if (pn[n]) return pn[n]; return null; };
   const valor = v => (v && v.valor !== null && v.valor !== undefined ? v.valor : null);
   const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const dica = v => (v ? `qualidade: ${v.qualidade} · leitura ${SGE.dataHora(v.ts)}` : "o medidor não fornece esta grandeza");
   function celula(v, casas, extra = "") {
     const f = fmt(v, "", "", casas);
-    return `<td class="${f.classe} ${extra}" title="${esc(dica(v))}">${f.texto}</td>`;
+    return `<td class="${f.classe} ${extra}">${f.texto}</td>`;
   }
   // desequilíbrio (NEMA): maior desvio em relação à média, em % da média
   function desequilibrio(vals) {
@@ -95,7 +94,6 @@ const MED = (() => {
     el.querySelector(".med-vel-sit").textContent = c.situacao || "";
     el.querySelector(".med-vel-sit").className = `med-vel-sit ${c.classe || ""}`;
     el.querySelector(".med-vel-det").textContent = c.detalhe || "";
-    el.title = c.dica || "";
   }
 
   // faixas de tensão a partir das regras de alarme (abaixo/acima; média = precária, alta = crítica)
@@ -107,7 +105,7 @@ const MED = (() => {
   function cfgTensao(v, det, grandezas, detalhe) {
     const L = limitesTensao(det, grandezas);
     const x = valor(v);
-    const base = { valor: v ? SGE.num(x, 1) : "—", unidade: "V", detalhe, dica: dica(v) };
+    const base = { valor: v ? SGE.num(x, 1) : "—", unidade: "V", detalhe };
     if (L.precMin === null || L.precMax === null) {
       return { ...base, frac: x === null ? null : 0.5, faixas: [[0, 1, COR.neutro]], marcas: [], situacao: "sem faixa configurada" };
     }
@@ -140,7 +138,7 @@ const MED = (() => {
         <section class="pme-secao"><h3>Medições por fase</h3>
           <table class="pme-tabela med-tab"><thead><tr><th></th><th>Fase A</th><th>Fase B</th><th>Fase C</th><th>Total / média</th></tr></thead><tbody id="vg-fases"></tbody></table>
           <table class="pme-tabela med-tab" style="margin-top:10px"><thead><tr><th></th><th>A-B</th><th>B-C</th><th>C-A</th><th>Média</th></tr></thead><tbody id="vg-ff"></tbody></table>
-          <p class="pme-sub med-nota">Passe o mouse sobre um valor para ver a qualidade e a hora da leitura. Valor com qualidade diferente de “ok” fica destacado.</p>
+          <p class="pme-sub med-nota">Valor com qualidade diferente de “ok” fica destacado.</p>
         </section>
         <div class="med-coluna">
           <section class="pme-secao"><h3>Corrente de neutro</h3><div id="vg-neutro" class="med-neutro">—</div></section>
@@ -159,7 +157,7 @@ const MED = (() => {
     desenharVelocimetro(corpo.querySelector("#vel-p"), {
       frac: pv === null ? null : Math.abs(pv) / escalaP, faixas: [[0, pv === null ? 0 : Math.min(1, Math.abs(pv) / escalaP), COR.fora]],
       marcas: [[0, "0"], [0.5, SGE.num(escalaP / 2, 0)], [1, SGE.num(escalaP, 0)]],
-      valor: P ? SGE.num(pv, 1) : "—", unidade: "kW", dica: dica(P),
+      valor: P ? SGE.num(pv, 1) : "—", unidade: "kW",
       situacao: carreg ? `Carregamento médio: ${SGE.num(carreg.valor, 0)} %` : (pico !== null ? `Pico de demanda (medidor): ${SGE.num(pico, 0)} kW` : ""),
       detalhe: `Reativa ${fmt(pn.potencia_reativa_total).texto} · aparente ${fmt(pn.potencia_aparente_total).texto}`,
     });
@@ -180,7 +178,7 @@ const MED = (() => {
       frac: fp === null ? null : ffp(fp, cap),
       faixas: lim === null ? [[0, 1, COR.neutro]] : [[0, ffp(lim, false), COR.vermelho], [ffp(lim, false), ffp(lim, true), COR.verde], [ffp(lim, true), 1, COR.vermelho]],
       marcas: [[0, "0,70"], ...(lim === null ? [] : [[ffp(lim, false), SGE.num(lim, 2)], [ffp(lim, true), SGE.num(lim, 2)]]), [0.5, "1,00"], [1, "0,70"]],
-      valor: fp === null ? "—" : SGE.num(Math.abs(fp), 3), unidade: fp === null || q === null ? "" : (cap ? "capacitivo" : "indutivo"), dica: dica(FPv),
+      valor: fp === null ? "—" : SGE.num(Math.abs(fp), 3), unidade: fp === null || q === null ? "" : (cap ? "capacitivo" : "indutivo"),
       classe: fp === null ? "" : (ruimFP ? "critico" : "bom"),
       situacao: lim === null ? "" : (ruimFP ? `Abaixo de ${SGE.num(lim, 2)}` : `Aceitável (≥ ${SGE.num(lim, 2)})`),
       detalhe: lim === null ? "" : `Aceitável de ${SGE.num(lim, 2)} indutivo a ${SGE.num(lim, 2)} capacitivo`,
@@ -195,7 +193,7 @@ const MED = (() => {
       faixas: [[0, fq(FREQ.tolerada[0]), COR.vermelho], [fq(FREQ.tolerada[0]), fq(FREQ.normal[0]), COR.amarelo], [fq(FREQ.normal[0]), fq(FREQ.normal[1]), COR.verde],
         [fq(FREQ.normal[1]), fq(FREQ.tolerada[1]), COR.amarelo], [fq(FREQ.tolerada[1]), 1, COR.vermelho]],
       marcas: [[0, "59,0"], [fq(59.5), "59,5"], [0.5, "60,0"], [fq(60.5), "60,5"], [1, "61,0"]],
-      valor: fv === null ? "—" : SGE.num(fv, 2), unidade: "Hz", dica: dica(F),
+      valor: fv === null ? "—" : SGE.num(fv, 2), unidade: "Hz",
       classe: fv === null ? "" : (normal ? "bom" : tolerada ? "ruim" : "critico"),
       situacao: fv === null ? "" : (normal ? "Normal (59,9 a 60,1 Hz)" : tolerada ? "Fora da faixa normal" : "Fora de 59,5–60,5 Hz"),
       detalhe: "PRODIST Módulo 8 (regime permanente)",
@@ -219,14 +217,14 @@ const MED = (() => {
     // neutro
     const N = pn.corrente_n, im = valor(pn.corrente_media);
     corpo.querySelector("#vg-neutro").innerHTML = N
-      ? `<div class="med-grande ${N.qualidade === "ok" ? "" : "ruim"}" title="${esc(dica(N))}">${SGE.num(N.valor, 1)} <small>A</small></div>
+      ? `<div class="med-grande ${N.qualidade === "ok" ? "" : "ruim"}">${SGE.num(N.valor, 1)} <small>A</small></div>
          ${im ? `<div class="med-barra"><div style="width:${Math.min(100, N.valor / im * 100).toFixed(1)}%"></div></div>
          <p class="pme-sub">${SGE.num(N.valor / im * 100, 1)} % da corrente média de fase</p>` : ""}`
       : '<p class="pme-nd-aviso">Este medidor não fornece a corrente de neutro.</p>';
 
     // indicadores (desequilíbrios calculados pelo SGE quando o medidor não fornece)
     const ind = (rot, v, calc) => {
-      if (v) return `<div><span>${rot}</span><b class="${v.qualidade === "ok" ? "" : "ruim"}" title="${esc(dica(v))}">${SGE.num(v.valor, 1)} %</b></div>`;
+      if (v) return `<div><span>${rot}</span><b class="${v.qualidade === "ok" ? "" : "ruim"}">${SGE.num(v.valor, 1)} %</b></div>`;
       if (calc !== null && calc !== undefined) return `<div><span>${rot}</span><b title="calculado pelo SGE: maior desvio em relação à média (o medidor não fornece)">${SGE.num(calc, 1)} % <small>calc.</small></b></div>`;
       return `<div><span>${rot}</span><b class="nd">—</b></div>`;
     };
@@ -493,7 +491,7 @@ const MED = (() => {
         return `<div class="med-thd-linha"><span>Fase ${FASES[k].toUpperCase()}</span><div class="med-trilho">
           <div class="${limite && x !== null && x > limite ? "alto" : ""}" style="width:${larg.toFixed(1)}%"></div>
           ${limite ? `<i style="left:${(limite / escala * 100).toFixed(1)}%"></i>` : ""}</div>
-          <b class="${v && v.qualidade !== "ok" ? "ruim" : ""}" title="${esc(dica(v))}">${x === null ? "—" : SGE.num(x, 1) + " %"}</b></div>`;
+          <b class="${v && v.qualidade !== "ok" ? "ruim" : ""}">${x === null ? "—" : SGE.num(x, 1) + " %"}</b></div>`;
       }).join("");
       return `<div class="med-thd-cartao"><div class="med-thd-cab"><b>${titulo}</b><span>${ref}</span></div>${barras}
         <div class="med-thd-escala"><span>0 %</span><span>${SGE.num(escala, 0)} %</span></div></div>`;
@@ -527,7 +525,7 @@ const MED = (() => {
       const dentro = v.valor !== null && v.valor >= fx.minimo && v.valor <= fx.maximo;
       const sit = v.valor === null ? ["Sem leitura", "neutro"] : (dentro && v.qualidade !== "fora_faixa" ? ["Normal", "ok"] : ["Fora da faixa", "alarme"]);
       return `<tr><td>${SGE.rotulo(v.grandeza)}</td><td class="pme-sit ${sit[1]}">${sit[0]}</td>
-        <td class="num" title="${esc(dica(v))}">${SGE.num(v.valor, CASAS[v.unidade] ?? 3)} ${v.unidade}</td><td>${SGE.num(fx.minimo, 0)} a ${SGE.num(fx.maximo, 0)} ${v.unidade}</td></tr>`;
+        <td class="num">${SGE.num(v.valor, CASAS[v.unidade] ?? 3)} ${v.unidade}</td><td>${SGE.num(fx.minimo, 0)} a ${SGE.num(fx.maximo, 0)} ${v.unidade}</td></tr>`;
     }).filter(Boolean);
     tl.innerHTML = linhas.join("") || '<tr><td colspan="4" class="vazio">Nenhuma grandeza deste medidor tem faixa configurada.</td></tr>';
     const SEV = { alta: "Alta", media: "Média", baixa: "Baixa" };
@@ -576,7 +574,6 @@ const MED = (() => {
       alvo.textContent = f.texto;
       el.classList.toggle("ruim", f.classe === "ruim");
       el.classList.toggle("nd", f.classe === "nd");
-      el.setAttribute("title", v ? `${SGE.rotulo(el.dataset.g)} · qualidade: ${v.qualidade} · ${SGE.dataHora(v.ts)}` : "o medidor não fornece esta grandeza");
     });
   }
 
