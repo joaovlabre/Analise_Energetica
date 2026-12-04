@@ -6,6 +6,7 @@ slug: unifilar-geral
 nome: Unifilar geral 13,8 kV
 descricao: Barra geral de 13,8 kV com os transformadores da planta
 entrada: Entrada 13,8 kV
+niveis: 2                        # barra quebrada em duas linhas (TR-01 a TR-03 em cima, TR-04 a TR-06 embaixo)
 barra:
   nome: Barra geral 13,8 kV
   tensao_kv: 13.8
@@ -39,7 +40,6 @@ transformadores:
       dispositivo: SIM_SCH_EM3261
       icone: schneider_em3261
       grandeza: potencia_ativa_total
-      unidade_exibicao: W
     filtro:                      # filtro ativo de harmônicos em derivação no secundário
       dispositivo: SIM_SCH_APF
       icone: schneider_apf
@@ -60,11 +60,15 @@ transformadores:
     impedancia_pct: 5.44
     ligacao: Dyn1
     corrente_nominal_primaria_a: 41.84
-    medidor:
-      dispositivo: SIM_WEG_MMW02
-      icone: weg_mmw02
-      grandeza: potencia_ativa_total
-      unidade_exibicao: W
+    ccms:                        # secundário dividido em CCMs; o total do trafo é a soma
+      - nome: CCM1
+        dispositivo: SIM_WEG_MMW02
+        icone: weg_mmw02
+        grandeza: potencia_ativa_total
+      - nome: CCM5
+        dispositivo: SIM_WAGO
+        icone: wago_2857
+        grandeza: potencia_ativa_total
   - nome: TR-05
     potencia_kva: 1000
     tensao_primaria_kv: 13.8
@@ -73,13 +77,26 @@ transformadores:
     impedancia_pct: 4.83
     ligacao: Dyn1
     corrente_nominal_primaria_a: 41.84
+    ccms:
+      - nome: CCM2
+        inclui: [CCM3]             # o CCM2 alimenta o CCM3: a medição do CCM2 engloba os dois
+        dispositivo: SIM_WEG_MMW02_CCM2
+        icone: weg_mmw02
+        grandeza: potencia_ativa_total
+      - nome: CCM4
+        dispositivo: SIM_WEG_MMW02_CCM4
+        icone: weg_mmw02
+        grandeza: potencia_ativa_total
+    referencia_total:            # o VL12 mede o trafo inteiro (TC na fase A): comparado à soma dos CCMs
+      dispositivo: SIM_SCH_VPL12
+      rotulo: VL12
     banco_capacitores:           # banco automático; controlador Schneider VarPlus Logic VL12 (VPL12N), 12 saídas
       dispositivo: SIM_SCH_VPL12
       icone: schneider_vpl12
       grandeza: fp_total         # FP visto pelo controlador (P/S, trifásico simétrico a partir de 1 TC)
       fase_tc: A                 # TC do controlador na fase A (L1), conforme o manual
       estagios: 12
-      potencia_kvar: null        # a definir: potência total do banco
+      potencia_kvar: 386.1       # 11 estágios x 35,1 kvar (como na planta)
   - nome: TR-06
     potencia_kva: 1000
     tensao_primaria_kv: 13.8     # ligado à barra geral de 13,8 kV

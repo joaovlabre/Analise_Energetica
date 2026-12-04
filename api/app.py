@@ -65,6 +65,15 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                                    medidor_tc=t.medidor.dispositivo if t.filtro.tc_do_medidor and t.medidor else None)
         for d in diagramas.values() for t in d.transformadores if t.filtro
     }
+    # controladores de FP de banco de capacitores num diagrama abrem a tela própria do controlador
+    controladores = {
+        t.banco_capacitores.dispositivo: dict(transformador=t.nome, potencia_kva=t.potencia_kva, potencia_kvar=t.banco_capacitores.potencia_kvar,
+                                              estagios=t.banco_capacitores.estagios, fase_tc=t.banco_capacitores.fase_tc)
+        for d in diagramas.values() for t in d.transformadores if t.banco_capacitores
+    }
+
+    def _tela(nome: str) -> str:
+        return "filtro" if nome in filtros else ("controlador_fp" if nome in controladores else "medidor")
     app.mount("/static", StaticFiles(directory=WEB / "static"), name="static")
     templates = Jinja2Templates(directory=WEB / "templates")
 
@@ -96,7 +105,7 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                 id=l["id"], nome=l["nome"], modelo=l["modelo"], origem=l["origem"], barramento=l["barramento"],
                 endereco_modbus=l["endereco_modbus"], local=l["local"], ativo=l["ativo"], online=l["online"],
                 ultima_ok=_iso(l["ts_ultima_ok_utc"]), pedidos_ok=l["pedidos_ok"], pedidos_falha=l["pedidos_falha"],
-                ultimo_erro=l["ultimo_erro"], tela="filtro" if l["nome"] in filtros else "medidor",
+                ultimo_erro=l["ultimo_erro"], tela=_tela(l["nome"]),
             )
             for l in linhas
         ]
@@ -148,7 +157,7 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
             estado=dict(online=s["online"], ultima_ok=_iso(s["ts_ultima_ok_utc"]), atualizado=_iso(s["ts_atualizacao_utc"]),
                         pedidos_ok=s["pedidos_ok"], pedidos_falha=s["pedidos_falha"], ultimo_erro=s["ultimo_erro"]) if s else None,
             demanda_calculada=demanda,
-            tela="filtro" if filtro else "medidor", filtro=filtro,
+            tela=_tela(d["nome"]), filtro=filtro, controlador=controladores.get(d["nome"]),
             hora_servidor=_iso(agora_utc()),
         )
 
@@ -258,6 +267,8 @@ def criar_app(cfg: Config, engine: Engine | None = None) -> FastAPI:
                     t[papel]["dispositivo_id"] = ids.get(t[papel]["dispositivo"])
             for c in t["ccms"]:
                 c["dispositivo_id"] = ids.get(c["dispositivo"])
+            if t["referencia_total"]:
+                t["referencia_total"]["dispositivo_id"] = ids.get(t["referencia_total"]["dispositivo"])
         return dados
 
     @app.post("/api/ao_vivo")

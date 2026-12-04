@@ -23,6 +23,7 @@ class EstadoEletrico:
     potencia_variacao_kw: float = 30.0
     periodo_s: float = 600.0
     fp: float = 0.92
+    fp_alvo: float = 1.0  # FP alvo do equipamento (filtro ativo: 1,00; controlador de FP: ajuste do menu)
     tensao_fn: float = 220.0
     energia_ativa_kwh: float = 1_234_567.0
     energia_reativa_kvarh: float = 456_789.0
@@ -168,7 +169,7 @@ class EstadoEletrico:
         if g == "taxa_compensacao_harmonica":
             return 100.0
         if g == "fp_alvo":
-            return 1.0
+            return self.fp_alvo
         if g.startswith(("protocolo_versao", "software_versao")):
             return 100.0
         if g == "endereco_dsp" or g == "endereco_ihm":
@@ -177,6 +178,12 @@ class EstadoEletrico:
             return 0.0
         return None
 
+
+    def estagios_ligados(self) -> int:
+        """Estágios do banco simulado ligados: proporcional à carga (2 a 9 dos 11 estágios)."""
+        p = self.potencia_kw()
+        faixa = max(self.potencia_variacao_kw, 1.0)
+        return max(2, min(9, round(5.5 + 3.5 * (p - self.potencia_base_kw) / faixa)))
 
     def _valor_controlador_fp(self, g: str, vff: float) -> float | None:
         """Grandezas próprias do controlador de FP (VarPlus Logic VL12): tensão única, estágios e máscaras de bits."""
@@ -193,17 +200,25 @@ class EstadoEletrico:
         if g.startswith("harmonica_tensao_"):
             return 1.2 * self._r()
         if g == "reles_estado":
-            return float(0b0000_0000_0111_1111)  # estágios 1 a 7 ligados
+            # 11 estágios de 35,1 kvar: liga tantos quantos a carga pede (ventilador acima de 7 estágios)
+            n = self.estagios_ligados()
+            return float(sum(1 << k for k in range(n)) | ((1 << 12) if n > 7 else 0))
+        if g.startswith("potencia_estagio_inicial"):
+            return 0.0 if g.endswith("_12") else -35.1  # kvar (capacitivo); estágio 12 sem capacitor
         if g.startswith("potencia_estagio"):
-            return 25.0  # kvar
+            k = int(g.rsplit("_", 1)[1])
+            return 0.0 if k == 12 else -(35.1 * (0.97 + 0.012 * (k % 7)))  # pequenas diferenças entre estágios
         if g.startswith("manobras_estagio"):
-            return 1500.0
+            k = int(g.rsplit("_", 1)[1])
+            return 13.0 if k == 12 else 1470.0 + 3 * (k % 5)
         if g in ("estagios_fixos", "estagios_fixos_ligados", "estagios_defeituosos", "alarmes_ativos", "potencia_reativa_offset"):
             return 0.0
         if g == "identificador_produto":
             return 17171.0  # VL12
-        if g in ("relacao_tp", "fp_alvo_2"):
+        if g == "relacao_tp":
             return 1.0
+        if g == "fp_alvo_2":
+            return round(self.fp_alvo - 0.01, 2)
         return None
 
 def gerar_registros(pontos: list[Ponto], estado: EstadoEletrico) -> dict[int, dict[int, int]]:

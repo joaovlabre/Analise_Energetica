@@ -6,9 +6,12 @@ Exemplos:
   python -m tests.simulador --queda-medidor 2:60:30      # medidor ID 2 fora por 30 s (gateway responde 0B)
   python -m tests.simulador --escravo 1:config/mapas/weg_mmw02.csv --estrito
 
-Padrão: simula um GATEWAY RS485/TCP em 127.0.0.1:5020 (Modbus TCP) com quatro aparelhos em série
-atrás dele: ID 1 = WEG MMW02, ID 2 = Schneider EM3261, ID 3 = filtro EasyLogic APF,
-ID 4 = controlador de FP VarPlus Logic VL12.
+Padrão: simula um GATEWAY RS485/TCP em 127.0.0.1:5020 (Modbus TCP) com os aparelhos da planta atrás dele
+(na planta real estão em redes diferentes; aqui todos num gateway só):
+  ID 1 = WEG MMW02 (TR-04 CCM1)      ID 2 = Schneider EM3261 (TR-03)    ID 3 = filtro EasyLogic APF (TR-03)
+  ID 4 = VarPlus Logic VL12 (TR-05)  ID 5 = WAGO 2857-570 (TR-04 CCM5)
+  ID 6 = WEG MMW02 (TR-05 CCM4)      ID 7 = WEG MMW02 (TR-05 CCM2)
+Cada ID tem carga e FP próprios (PERFIS), próximos do que foi medido em campo em 2026-12-04.
 """
 from __future__ import annotations
 
@@ -27,7 +30,19 @@ PADRAO = [
     f"2:{RAIZ / 'config/mapas/schneider_gologic_em3261.csv'}",
     f"3:{RAIZ / 'config/mapas/schneider_easylogic_apf.csv'}",
     f"4:{RAIZ / 'config/mapas/schneider_varplus_logic_vl12.csv'}",
+    f"5:{RAIZ / 'config/mapas/wago_2857_570_024_005.csv'}",
+    f"6:{RAIZ / 'config/mapas/weg_mmw02.csv'}",
+    f"7:{RAIZ / 'config/mapas/weg_mmw02.csv'}",
 ]
+# carga de cada aparelho simulado (kW médio, variação, período da oscilação, FP); ID ausente = padrão do modelo
+PERFIS = {
+    1: dict(potencia_base_kw=330, potencia_variacao_kw=60, periodo_s=900, fp=0.78),   # TR-04 CCM1
+    2: dict(potencia_base_kw=220, potencia_variacao_kw=50, periodo_s=600, fp=0.95),   # TR-03 Ruminantes
+    4: dict(potencia_base_kw=222, potencia_variacao_kw=55, periodo_s=600, fp=0.93, fp_alvo=0.96),  # TR-05 total (VL12) ~ CCM2/3 + CCM4
+    5: dict(potencia_base_kw=165, potencia_variacao_kw=25, periodo_s=480, fp=0.80),   # TR-04 CCM5
+    6: dict(potencia_base_kw=90, potencia_variacao_kw=35, periodo_s=600, fp=0.70),    # TR-05 CCM4
+    7: dict(potencia_base_kw=125, potencia_variacao_kw=20, periodo_s=600, fp=0.97),   # TR-05 CCM2 (+ CCM3)
+}
 
 
 def _par(txt: str) -> tuple[float, float]:
@@ -63,7 +78,7 @@ def main() -> None:
             EscravoSimulado(
                 unidade=int(uid),
                 pontos=carregar_mapa(caminho),
-                estado=EstadoEletrico(acelerar=args.acelerar),
+                estado=EstadoEletrico(acelerar=args.acelerar, **PERFIS.get(int(uid), {})),
                 estrito=args.estrito,
             )
         )

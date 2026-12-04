@@ -43,14 +43,16 @@ def test_unifilar_geral(cliente):
     tr = {t["nome"]: t for t in d["transformadores"]}
     assert [t["potencia_kva"] for t in d["transformadores"]] == [75, 112.5, 500, 1000, 1000, 1000]  # tabela da planta + TR-06
     assert tr["TR-03"]["medidor"]["dispositivo_id"] == ids["SIM_SCH_EM3261"] and tr["TR-03"]["impedancia_pct"] == 4.65
-    assert tr["TR-04"]["medidor"]["dispositivo_id"] == ids["SIM_WEG_MMW02"] and tr["TR-04"]["impedancia_pct"] == 5.44
+    assert tr["TR-04"]["medidor"] is None and tr["TR-04"]["impedancia_pct"] == 5.44
+    assert [(c["nome"], c["dispositivo_id"]) for c in tr["TR-04"]["ccms"]] == [("CCM1", ids["SIM_WEG_MMW02"]), ("CCM5", ids["SIM_WAGO"])]
+    assert [c["nome"] for c in tr["TR-05"]["ccms"]] == ["CCM2", "CCM4"] and tr["TR-03"]["ccms"] == []
     assert tr["TR-03"]["filtro"]["dispositivo_id"] == ids["SIM_SCH_APF"] and tr["TR-03"]["filtro"]["icone"] == "schneider_apf"
     assert tr["TR-04"]["filtro"] is None
     assert tr["TR-05"]["medidor"] is None and tr["TR-05"]["ligacao"] == "Dyn1"
     assert tr["TR-02"]["area"] == "Compressores"
     banco = tr["TR-05"]["banco_capacitores"]
     assert banco["dispositivo_id"] == ids["SIM_SCH_VPL12"] and banco["icone"] == "schneider_vpl12"
-    assert banco["fase_tc"] == "A" and banco["estagios"] == 12 and banco["potencia_kvar"] is None
+    assert banco["fase_tc"] == "A" and banco["estagios"] == 12 and banco["potencia_kvar"] == 386.1
     assert tr["TR-03"]["banco_capacitores"] is None
     assert tr["TR-06"]["tensao_secundaria_kv"] == 0.38 and tr["TR-06"]["ligacao"] == "Dyn1"
     assert tr["TR-06"]["impedancia_pct"] is None and tr["TR-06"]["medidor"] is None  # Z e In a definir
@@ -106,7 +108,8 @@ def test_filtro_com_tc_do_medidor(cliente):
     med = c.get(f"/api/dispositivos/{ids['SIM_SCH_EM3261']}/detalhe").json()
     assert med["tela"] == "medidor" and med["filtro"] is None
     telas = {x["nome"]: x["tela"] for x in c.get("/api/dispositivos").json()}
-    assert telas == {"SIM_SCH_APF": "filtro", "SIM_SCH_EM3261": "medidor", "SIM_WEG_MMW02": "medidor", "SIM_SCH_VPL12": "medidor"}
+    assert telas == {"SIM_SCH_APF": "filtro", "SIM_SCH_EM3261": "medidor", "SIM_WEG_MMW02": "medidor", "SIM_SCH_VPL12": "controlador_fp",
+                     "SIM_WAGO": "medidor", "SIM_WEG_MMW02_CCM4": "medidor", "SIM_WEG_MMW02_CCM2": "medidor"}
 
 
 def test_tc_do_medidor_sem_medidor_e_recusado(cliente, tmp_path):
@@ -176,3 +179,17 @@ def test_ccms_validacao(tmp_path):
         {"nome": "CCM1", "dispositivo": nomes[0]}, {"nome": "CCM5", "dispositivo": nomes[1]}]}]}), encoding="utf-8")
     cfg.diagramas = [str(ok)]
     assert len(carregar_diagramas(cfg)[0].transformadores[0].ccms) == 2
+
+
+def test_controlador_fp_e_referencia_total(cliente):
+    c, ids, _ = cliente
+    det = c.get(f"/api/dispositivos/{ids['SIM_SCH_VPL12']}/detalhe").json()
+    assert det["tela"] == "controlador_fp" and det["filtro"] is None
+    assert det["controlador"] == {"transformador": "TR-05", "potencia_kva": 1000, "potencia_kvar": 386.1, "estagios": 12, "fase_tc": "A"}
+    assert c.get(f"/api/dispositivos/{ids['SIM_WEG_MMW02']}/detalhe").json()["controlador"] is None
+    d = c.get("/api/diagramas/unifilar-geral").json()
+    assert d["niveis"] == 2
+    tr5 = next(t for t in d["transformadores"] if t["nome"] == "TR-05")
+    assert tr5["referencia_total"]["dispositivo_id"] == ids["SIM_SCH_VPL12"] and tr5["referencia_total"]["rotulo"] == "VL12"
+    ccm2 = tr5["ccms"][0]
+    assert ccm2["nome"] == "CCM2" and ccm2["inclui"] == ["CCM3"] and ccm2["pendencia"] is None

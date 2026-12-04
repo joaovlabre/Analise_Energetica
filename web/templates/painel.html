@@ -49,7 +49,7 @@ async function atualizar() {
 }
 document.getElementById("abrir-pme").onclick = () => {
   const d = lista.find(x => x.id === atual);
-  if (d) (d.tela === "filtro" ? FIL : MED).abrir(d.id);
+  if (d) ({ filtro: FIL, controlador_fp: CFP }[d.tela] || MED).abrir(d.id);
 };
 atualizar();
 setInterval(atualizar, 2000);

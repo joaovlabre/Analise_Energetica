@@ -45,6 +45,15 @@ class BancoCapacitoresDiagrama(MedidorDiagrama):
 class CCMDiagrama(MedidorDiagrama):
     """Saída do secundário para um CCM, com medidor próprio. A soma das saídas é o total do trafo."""
     nome: str  # ex.: CCM1
+    inclui: list[str] = Field(default_factory=list)  # CCMs alimentados a jusante e medidos junto (ex.: CCM2 alimenta o CCM3)
+    pendencia: str | None = None  # aviso mostrado no diagrama (ex.: ligação dos TCs a corrigir)
+
+
+class ReferenciaTotal(BaseModel):
+    """Outro aparelho que mede o trafo inteiro (ex.: controlador de FP com TC no secundário): comparado à soma dos CCMs."""
+    dispositivo: str
+    grandeza: str = "potencia_ativa_total"
+    rotulo: str | None = None  # nome curto na tela (padrão: nome do dispositivo)
 
 
 class Transformador(BaseModel):
@@ -64,6 +73,7 @@ class Transformador(BaseModel):
     # secundário dividido em CCMs, cada um com o seu medidor (em vez de um medidor geral do trafo);
     # a tela mostra a soma da grandeza dos CCMs como total do trafo (medidor virtual)
     ccms: list[CCMDiagrama] = Field(default_factory=list)
+    referencia_total: ReferenciaTotal | None = None
 
 
 class Barra(BaseModel):
@@ -78,6 +88,7 @@ class Diagrama(BaseModel):
     entrada: str | None = None  # rótulo da alimentação da barra
     barra: Barra
     transformadores: list[Transformador] = Field(default_factory=list)
+    niveis: int = Field(default=1, ge=1, le=3)  # a barra é quebrada em N linhas (diagramas largos)
 
 
 def carregar_diagramas(cfg: Config) -> list[Diagrama]:
@@ -89,6 +100,7 @@ def carregar_diagramas(cfg: Config) -> list[Diagrama]:
         for t in d.transformadores:
             equipamentos = [("medidor", t.medidor), ("filtro", t.filtro), ("banco_capacitores", t.banco_capacitores)]
             equipamentos += [(f"medidor do {c.nome}", c) for c in t.ccms]
+            equipamentos += [("referência do total", t.referencia_total)]
             for papel, eq in equipamentos:
                 if eq and eq.dispositivo not in nomes:
                     raise ValueError(f"diagrama '{d.slug}': {t.nome} usa o {papel} '{eq.dispositivo}', que não está em dispositivos")
@@ -96,6 +108,8 @@ def carregar_diagramas(cfg: Config) -> list[Diagrama]:
                 raise ValueError(f"diagrama '{d.slug}': {t.nome} tem medidor geral e ccms; use um ou outro")
             if len({c.nome for c in t.ccms}) != len(t.ccms):
                 raise ValueError(f"diagrama '{d.slug}': {t.nome} tem CCM repetido")
+            if t.referencia_total and not t.ccms:
+                raise ValueError(f"diagrama '{d.slug}': {t.nome} tem referencia_total, mas não tem ccms para comparar")
             if len({c.grandeza for c in t.ccms}) > 1:
                 raise ValueError(f"diagrama '{d.slug}': os CCMs do {t.nome} precisam mostrar a mesma grandeza para somar")
             if t.filtro and t.filtro.tc_do_medidor and not t.medidor:
